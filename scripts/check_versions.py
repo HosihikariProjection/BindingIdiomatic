@@ -15,9 +15,21 @@ from pathlib import Path
 VERSION = re.compile(r"<Version>([^<]+)</Version>")
 
 PAIRS = {
-    "bedrock": ("Binding.Bedrock", "Hosihikari.Binding.Bedrock", "Hosihikari.Binding.Bedrock.Interop"),
-    "endstone": ("Binding.Endstone", "Hosihikari.Binding.Endstone", "Hosihikari.Binding.Endstone.Interop"),
-    "levilamina": ("Binding.LeviLamina", "Hosihikari.Binding.LeviLamina", "Hosihikari.Binding.LeviLamina.Interop"),
+    "bedrock": (
+        "Binding.Bedrock",
+        "Hosihikari.Binding.Bedrock",
+        "Hosihikari.Binding.Bedrock.Interop",
+    ),
+    "endstone": (
+        "Binding.Endstone",
+        "Hosihikari.Binding.Endstone",
+        "Hosihikari.Binding.Endstone.Interop",
+    ),
+    "levilamina": (
+        "Binding.LeviLamina",
+        "Hosihikari.Binding.LeviLamina",
+        "Hosihikari.Binding.LeviLamina.Interop",
+    ),
 }
 
 
@@ -30,7 +42,11 @@ def version_of(project: Path) -> str | None:
 
 
 def main(argv: list[str]) -> int:
-    root = Path(argv[1]).resolve() if len(argv) > 1 else Path(__file__).resolve().parent.parent
+    root = (
+        Path(argv[1]).resolve()
+        if len(argv) > 1
+        else Path(__file__).resolve().parent.parent
+    )
     siblings = Path(argv[2]).resolve() if len(argv) > 2 else root.parent
 
     problems: list[str] = []
@@ -45,7 +61,9 @@ def main(argv: list[str]) -> int:
         elif interop is None:
             problems.append(f"{surface}: {interop_name} has no <Version>")
         elif own != interop:
-            problems.append(f"{surface}: {own_name} is {own}, but {interop_name} is {interop}")
+            problems.append(
+                f"{surface}: {own_name} is {own}, but {interop_name} is {interop}"
+            )
 
     for problem in problems:
         print(problem)

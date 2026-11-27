@@ -29,7 +29,9 @@ DEPENDENCY = re.compile(r'<dependency id="([^"]+)" version="([^"]+)"')
 
 
 def main(argv: list[str]) -> int:
-    package_root = Path(argv[1]).resolve() if len(argv) > 1 else Path("artifacts/package")
+    package_root = (
+        Path(argv[1]).resolve() if len(argv) > 1 else Path("artifacts/package")
+    )
     packages = sorted(package_root.glob("*.nupkg"))
     if not packages:
         print(f"no packages under {package_root}")

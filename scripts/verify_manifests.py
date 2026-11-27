@@ -34,16 +34,20 @@ def to_interop_name(name: str, surface: str) -> str:
     An owned counterpart has no Interop type of its own — it is the same native type reached
     through an owning factory — so the `Owned` prefix is dropped before the lookup.
     """
-    surface_name = {"levilamina": "LeviLamina", "endstone": "Endstone", "bedrock": "Bedrock"}[surface]
+    surface_name = {
+        "levilamina": "LeviLamina",
+        "endstone": "Endstone",
+        "bedrock": "Bedrock",
+    }[surface]
     singular = f"Hosihikari.Binding.{surface_name}."
     plural = f"Hosihikari.Binding.{surface_name}.Interop."
     if not name.startswith(singular):
         return name
 
-    tail = name[len(singular):]
+    tail = name[len(singular) :]
     head, _, last = tail.rpartition(".")
     if last.startswith("Owned"):
-        last = last[len("Owned"):]
+        last = last[len("Owned") :]
     return f"{plural}{head}.{last}" if head else plural + last
 
 
@@ -54,7 +58,7 @@ def declared_types(generated: Path) -> set[str]:
         namespace = ""
         for line in path.read_text(encoding="utf-8").splitlines():
             if line.startswith("namespace "):
-                namespace = line[len("namespace "):].strip().rstrip(";")
+                namespace = line[len("namespace ") :].strip().rstrip(";")
             elif line.startswith(("public ", "internal ")):
                 head = line.split("(", 1)[0].split(":", 1)[0]
                 for keyword in (" class ", " struct ", " enum ", " interface "):
@@ -78,25 +82,37 @@ def check_surface(root: Path, siblings: Path, surface: str) -> list[str]:
 
     known = declared_types(generated)
     problems: list[str] = []
-    for number, row in enumerate(manifest.read_text(encoding="utf-8").splitlines(), start=1):
+    for number, row in enumerate(
+        manifest.read_text(encoding="utf-8").splitlines(), start=1
+    ):
         if not row.strip():
             continue
         cells = row.split("\t")
         if number == 1 and cells[0] == "类型全名":
             continue
         if len(cells) != 3:
-            problems.append(f"{manifest.name}:{number}: expected 3 columns, got {len(cells)}")
+            problems.append(
+                f"{manifest.name}:{number}: expected 3 columns, got {len(cells)}"
+            )
             continue
 
         name, forms, kept = (cell.strip() for cell in cells)
         mapped = to_interop_name(name, surface)
         if mapped not in known:
             # A generated name keeps its own casing (AABB); the layer spells it C#-style.
-            folded = next((item for item in known if item.lower() == mapped.lower()), None)
+            folded = next(
+                (item for item in known if item.lower() == mapped.lower()), None
+            )
             if folded is None:
-                problems.append(f"{manifest.name}:{number}: no such Interop type: {mapped}")
+                problems.append(
+                    f"{manifest.name}:{number}: no such Interop type: {mapped}"
+                )
 
-        unknown = [form for form in (part.strip() for part in forms.split(";")) if form and form not in FORMS]
+        unknown = [
+            form
+            for form in (part.strip() for part in forms.split(";"))
+            if form and form not in FORMS
+        ]
         if unknown:
             problems.append(f"{manifest.name}:{number}: unknown forms {unknown}")
 
@@ -107,7 +123,11 @@ def check_surface(root: Path, siblings: Path, surface: str) -> list[str]:
 
 
 def main(argv: list[str]) -> int:
-    root = Path(argv[1]).resolve() if len(argv) > 1 else Path(__file__).resolve().parent.parent
+    root = (
+        Path(argv[1]).resolve()
+        if len(argv) > 1
+        else Path(__file__).resolve().parent.parent
+    )
     # The sibling checkouts sit next to the repository here, but the workflow checks
     # them out one level above it; --siblings names that directory explicitly.
     siblings = Path(argv[2]).resolve() if len(argv) > 2 else root.parent
