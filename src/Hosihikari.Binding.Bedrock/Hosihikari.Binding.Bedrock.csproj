@@ -1,5 +1,4 @@
 <Project Sdk="Microsoft.NET.Sdk">
-
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
@@ -28,16 +27,19 @@
 
   <ItemGroup>
     <ProjectReference Include="../Hosihikari.Binding/Hosihikari.Binding.csproj" />
-    <ProjectReference Include="$(BedrockInteropProjectPath)"
-                      Condition="'$(BedrockInteropProjectPath)' != ''"
-                      Version="[1.26.60-r0]" />
-    <ProjectReference Include="../../../Binding.Bedrock/src/Hosihikari.Binding.Bedrock.Interop/Hosihikari.Binding.Bedrock.Interop.csproj"
-                      Condition="'$(BedrockInteropProjectPath)' == ''"
-                      Version="[1.26.60-r0]" />
+    <ProjectReference
+      Include="$(BedrockInteropProjectPath)"
+      Condition="'$(BedrockInteropProjectPath)' != ''"
+      Version="[1.26.60-r0]"
+    />
+    <ProjectReference
+      Include="../../../Binding.Bedrock/src/Hosihikari.Binding.Bedrock.Interop/Hosihikari.Binding.Bedrock.Interop.csproj"
+      Condition="'$(BedrockInteropProjectPath)' == ''"
+      Version="[1.26.60-r0]"
+    />
   </ItemGroup>
 
   <ItemGroup>
     <None Include="../../README.md" Pack="true" PackagePath="/" />
   </ItemGroup>
-
 </Project>
