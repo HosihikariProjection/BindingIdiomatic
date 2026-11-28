@@ -59,10 +59,19 @@ other.Dispose();
 Check("untracked survives scope dispose", log is [2, 1, 3]);
 
 // Require fails loudly without a live scope.
-Check("require rejects a disposed scope", Throws<InvalidOperationException>(() => BindingScope.Require(scope)));
+Check(
+    "require rejects a disposed scope",
+    Throws<InvalidOperationException>(() => BindingScope.Require(scope))
+);
 
 // A default scope is created per assembly and is stable.
-Check("default scope is stable", ReferenceEquals(BindingScope.For(typeof(Program).Assembly), BindingScope.For(typeof(Program).Assembly)));
+Check(
+    "default scope is stable",
+    ReferenceEquals(
+        BindingScope.For(typeof(Program).Assembly),
+        BindingScope.For(typeof(Program).Assembly)
+    )
+);
 
 // Subscriptions run their unsubscribe exactly once.
 var unsubscribes = 0;
@@ -89,7 +98,10 @@ Check("reported handler matches", reported?.Handler is Action<int>);
 var identityScope = new BindingScope { Identities = new IdentityRegistry() };
 identityScope.Identities.GetOrAdd(0x2000, 1, () => new Subject());
 identityScope.Dispose();
-Check("scope dispose clears identities", identityScope.Identities.TryGet<Subject>(0x2000, 1) is null);
+Check(
+    "scope dispose clears identities",
+    identityScope.Identities.TryGet<Subject>(0x2000, 1) is null
+);
 
 // Server context: continuations posted from anywhere run on the installing thread.
 using (var server = new FakeServer())
@@ -98,7 +110,8 @@ using (var server = new FakeServer())
     server.Context.Post(_ => postedOn = Environment.CurrentManagedThreadId, null);
     Check(
         "post runs on the server thread",
-        SpinWait.SpinUntil(() => postedOn != 0, 2000) && postedOn == server.ThreadId);
+        SpinWait.SpinUntil(() => postedOn != 0, 2000) && postedOn == server.ThreadId
+    );
 
     var sentOn = 0;
     server.Context.Send(_ => sentOn = Environment.CurrentManagedThreadId, null);
@@ -107,10 +120,12 @@ using (var server = new FakeServer())
     var scheduler = new ServerTaskScheduler(server.Context);
     var taskOn = 0;
     Task.Factory.StartNew(
-        () => taskOn = Environment.CurrentManagedThreadId,
-        CancellationToken.None,
-        TaskCreationOptions.None,
-        scheduler).Wait(2000);
+            () => taskOn = Environment.CurrentManagedThreadId,
+            CancellationToken.None,
+            TaskCreationOptions.None,
+            scheduler
+        )
+        .Wait(2000);
     Check("task scheduler runs on the server thread", taskOn == server.ThreadId);
 }
 
@@ -122,13 +137,15 @@ using (var server = new FakeServer(contextErrors.Add))
     Check(
         "continuation failure is reported",
         SpinWait.SpinUntil(() => contextErrors.Count == 1, 2000)
-            && contextErrors[0] is InvalidOperationException);
+            && contextErrors[0] is InvalidOperationException
+    );
 }
 
 Console.WriteLine(failures == 0 ? "OK" : $"{failures} failure(s)");
 return failures == 0 ? 0 : 1;
 
-static bool Throws<TException>(Action action) where TException : Exception
+static bool Throws<TException>(Action action)
+    where TException : Exception
 {
     try
     {
@@ -141,9 +158,7 @@ static bool Throws<TException>(Action action) where TException : Exception
     }
 }
 
-sealed class Subject
-{
-}
+sealed class Subject { }
 
 sealed class FakeServer : IServerExecutor, IDisposable
 {

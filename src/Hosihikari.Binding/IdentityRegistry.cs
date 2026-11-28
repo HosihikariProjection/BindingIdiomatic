@@ -18,7 +18,8 @@ public sealed class IdentityRegistry
     private readonly Lock _gate = new();
 
     /// <summary>Returns the registered instance for the target, or <see langword="null"/>.</summary>
-    public T? TryGet<T>(nint target, int generation) where T : class
+    public T? TryGet<T>(nint target, int generation)
+        where T : class
     {
         if (target == 0)
         {
@@ -46,7 +47,8 @@ public sealed class IdentityRegistry
     /// <summary>
     /// Returns the registered instance, or registers and returns <paramref name="factory"/>'s result.
     /// </summary>
-    public T GetOrAdd<T>(nint target, int generation, Func<T> factory) where T : class
+    public T GetOrAdd<T>(nint target, int generation, Func<T> factory)
+        where T : class
     {
         ArgumentNullException.ThrowIfNull(factory);
 
@@ -57,7 +59,10 @@ public sealed class IdentityRegistry
 
         lock (_gate)
         {
-            if (_entries.TryGetValue((target, generation), out var weak) && weak.Target is T existing)
+            if (
+                _entries.TryGetValue((target, generation), out var weak)
+                && weak.Target is T existing
+            )
             {
                 return existing;
             }

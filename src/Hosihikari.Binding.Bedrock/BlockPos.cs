@@ -22,7 +22,8 @@ public sealed class BlockPos : IInteropBridge<InteropBlockPos>
     }
 
     /// <inheritdoc/>
-    public InteropBlockPos Interop => _interop ?? throw new ObjectDisposedException(nameof(BlockPos));
+    public InteropBlockPos Interop =>
+        _interop ?? throw new ObjectDisposedException(nameof(BlockPos));
 
     /// <summary>The native handle, or zero once the instance was invalidated.</summary>
     public nint Handle => _interop?.Handle ?? 0;
@@ -59,7 +60,8 @@ public sealed class BlockPos : IInteropBridge<InteropBlockPos>
     /// </remarks>
     public OwnedVec3? Center => Adopt(Interop.center());
 
-    private static OwnedVec3? Adopt(InteropVec3? value) => value is null ? null : OwnedVec3.Adopt(value);
+    private static OwnedVec3? Adopt(InteropVec3? value) =>
+        value is null ? null : OwnedVec3.Adopt(value);
 
     /// <summary>The block position's bottom centre as a vector; dispose it.</summary>
     public OwnedVec3? BottomCenter => Adopt(Interop.bottomCenter());

@@ -22,7 +22,10 @@ public sealed class IdiomaticSmokePlugin : IPlugin
 
         try
         {
-            var shimPath = Path.Combine(_context.PackageDirectory, "Hosihikari.Binding.LeviLamina.Shim.dll");
+            var shimPath = Path.Combine(
+                _context.PackageDirectory,
+                "Hosihikari.Binding.LeviLamina.Shim.dll"
+            );
             NativeMethods.Load(shimPath);
             log.AppendLine("load=ok");
 
@@ -37,7 +40,9 @@ public sealed class IdiomaticSmokePlugin : IPlugin
             var first = CommandRegistrar.ServerInstanceOn(scope);
             var second = CommandRegistrar.ServerInstanceOn(scope);
             log.AppendLine($"registrar.bridge={(first.Handle == second.Handle ? "ok" : "failed")}");
-            log.AppendLine($"registrar.identity={(ReferenceEquals(first, second) ? "ok" : "failed")}");
+            log.AppendLine(
+                $"registrar.identity={(ReferenceEquals(first, second) ? "ok" : "failed")}"
+            );
             log.AppendLine($"registrar.handenum={first.HasEnum("nosuchesenum")}");
             log.AppendLine($"registrar.hansoft={first.HasSoftEnum("nosuchesoft")}");
 
@@ -47,7 +52,9 @@ public sealed class IdiomaticSmokePlugin : IPlugin
 
             // Identity: bridging the same handle twice yields one instance.
             var busAgain = EventBus.From(bus.Interop, scope);
-            log.AppendLine($"eventbus.identity={(ReferenceEquals(bus, busAgain) ? "ok" : "failed")}");
+            log.AppendLine(
+                $"eventbus.identity={(ReferenceEquals(bus, busAgain) ? "ok" : "failed")}"
+            );
             _ = busAgain;
             _ = first;
             _ = second;
@@ -64,13 +71,19 @@ public sealed class IdiomaticSmokePlugin : IPlugin
             scope.Unhandled += _ => reported = true;
             EventFiring.FireAll<object?>(
                 scope,
-                [new Action<object?>(_ => throw new InvalidOperationException("smoke")), new Action<object?>(_ => reached = true)],
-                null);
+                [
+                    new Action<object?>(_ => throw new InvalidOperationException("smoke")),
+                    new Action<object?>(_ => reached = true),
+                ],
+                null
+            );
             log.AppendLine($"handler.isolated={reached && reported}");
 
             // Disposing the scope clears the identity registry it owns.
             var registry = scope.Identities!;
-            log.AppendLine($"registry.live={registry.GetOrAdd(0x1234, 1, () => new object()) is not null}");
+            log.AppendLine(
+                $"registry.live={registry.GetOrAdd(0x1234, 1, () => new object()) is not null}"
+            );
             scope.Dispose();
             log.AppendLine($"scope.disposed={scope.IsDisposed}");
             log.AppendLine($"track.reclaimed={reclaimed}");
@@ -91,12 +104,9 @@ public sealed class IdiomaticSmokePlugin : IPlugin
 
     public PluginHookResult OnDisable() => PluginHookResult.Allow();
 
-    public void OnUnload()
-    {
-    }
+    public void OnUnload() { }
 
-    private static string Describe(nint? handle) =>
-        handle is null or 0 ? "unavailable" : "present";
+    private static string Describe(nint? handle) => handle is null or 0 ? "unavailable" : "present";
 }
 
 sealed class SmokeReclaimable(Action onDispose) : IDisposable

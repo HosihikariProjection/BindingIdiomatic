@@ -20,7 +20,8 @@ public sealed class ChunkPos : IInteropBridge<InteropChunkPos>
     }
 
     /// <inheritdoc/>
-    public InteropChunkPos Interop => _interop ?? throw new ObjectDisposedException(nameof(ChunkPos));
+    public InteropChunkPos Interop =>
+        _interop ?? throw new ObjectDisposedException(nameof(ChunkPos));
 
     /// <summary>The native handle, or zero once the instance was invalidated.</summary>
     public nint Handle => _interop?.Handle ?? 0;

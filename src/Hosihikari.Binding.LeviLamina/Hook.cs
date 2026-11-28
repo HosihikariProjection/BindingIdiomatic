@@ -52,7 +52,8 @@ public sealed class Hook : IDisposable
         nint target,
         nint detour,
         HookPriority priority = HookPriority.Normal,
-        bool suspendThreads = true)
+        bool suspendThreads = true
+    )
     {
         if (target == 0)
         {
@@ -68,11 +69,18 @@ public sealed class Hook : IDisposable
         try
         {
             Marshal.WriteIntPtr(buffer, 0);
-            var result = InteropFunctions.hook(target, detour, buffer, (int)priority, suspendThreads);
+            var result = InteropFunctions.hook(
+                target,
+                detour,
+                buffer,
+                (int)priority,
+                suspendThreads
+            );
             if (result != 0)
             {
                 throw new InvalidOperationException(
-                    $"Could not hook 0x{target:x}: the loader's hook library returned {result}.");
+                    $"Could not hook 0x{target:x}: the loader's hook library returned {result}."
+                );
             }
 
             return new Hook(target, detour, Marshal.ReadIntPtr(buffer));

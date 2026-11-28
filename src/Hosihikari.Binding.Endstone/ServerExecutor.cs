@@ -20,8 +20,11 @@ public sealed class ServerExecutor : IServerExecutor
     {
         ArgumentNullException.ThrowIfNull(owner);
         _owner = owner;
-        _scheduler = owner.Interop.getServer()?.getScheduler()
-            ?? throw new InvalidOperationException("The plugin has no server; no scheduler is available.");
+        _scheduler =
+            owner.Interop.getServer()?.getScheduler()
+            ?? throw new InvalidOperationException(
+                "The plugin has no server; no scheduler is available."
+            );
     }
 
     /// <inheritdoc/>
@@ -36,7 +39,8 @@ public sealed class ServerExecutor : IServerExecutor
             _owner.Interop,
             SchedulerWork.InvokePointer,
             state.UserData,
-            SchedulerWork.ReleasePointer);
+            SchedulerWork.ReleasePointer
+        );
     }
 }
 
@@ -72,7 +76,6 @@ internal sealed class SchedulerWork
             // reports its own callback failures; anything else posted here is the host's bug.
         }
     }
-
 }
 
 internal static class SchedulerTrampoline

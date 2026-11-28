@@ -1,4 +1,3 @@
-
 namespace Hosihikari.Binding.Bedrock;
 
 /// <summary>A three-component float vector.</summary>

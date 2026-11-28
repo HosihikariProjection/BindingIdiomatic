@@ -20,19 +20,23 @@ public sealed class OwnedActionForm : IDisposable
     public OwnedActionForm(BindingScope scope, string title, string content)
     {
         _scope = BindingScope.Require(scope);
-        _form = InteropActionForm.Create()
+        _form =
+            InteropActionForm.Create()
             ?? throw new InvalidOperationException(
-                $"Could not create an action form: {InteropNativeMethods.GetLastError() ?? "the shim returned no object."}");
+                $"Could not create an action form: {InteropNativeMethods.GetLastError() ?? "the shim returned no object."}"
+            );
         SetTitle(title);
         SetContent(content);
     }
 
-    private InteropActionForm Interop => _form ?? throw new ObjectDisposedException(nameof(OwnedActionForm));
+    private InteropActionForm Interop =>
+        _form ?? throw new ObjectDisposedException(nameof(OwnedActionForm));
 
     /// <summary>Sets the title.</summary>
     public OwnedActionForm SetTitle(string title)
     {
-        var form = Interop.AsForm_endstone__ActionForm_()
+        var form =
+            Interop.AsForm_endstone__ActionForm_()
             ?? throw new InvalidOperationException("The carrier did not expose the form base.");
         using var text = InteropVariantText.CreateString(title);
         form.setTitle(text);
@@ -53,7 +57,13 @@ public sealed class OwnedActionForm : IDisposable
         ArgumentNullException.ThrowIfNull(onClick);
         var state = new FormClickWork(onClick, _scope);
         using var label = InteropVariantText.CreateString(text);
-        Interop.addButton(label, icon, FormClickWork.InvokePointer, state.UserData, FormClickWork.ReleasePointer);
+        Interop.addButton(
+            label,
+            icon,
+            FormClickWork.InvokePointer,
+            state.UserData,
+            FormClickWork.ReleasePointer
+        );
         return this;
     }
 
@@ -62,7 +72,8 @@ public sealed class OwnedActionForm : IDisposable
     {
         ArgumentNullException.ThrowIfNull(onClose);
         var state = new FormCloseWork(onClose, _scope);
-        var form = Interop.AsForm_endstone__ActionForm_()
+        var form =
+            Interop.AsForm_endstone__ActionForm_()
             ?? throw new InvalidOperationException("The carrier did not expose the form base.");
         form.setOnClose(FormCloseWork.InvokePointer, state.UserData, FormCloseWork.ReleasePointer);
         return this;

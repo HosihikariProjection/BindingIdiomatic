@@ -16,8 +16,11 @@ public sealed class ServerExecutor : IServerExecutor
     /// <summary>Creates an executor bound to the loader's default server-thread executor.</summary>
     public ServerExecutor()
     {
-        _executor = InteropServerThreadExecutor.getDefault()
-            ?? throw new InvalidOperationException("The loader's server-thread executor is not available.");
+        _executor =
+            InteropServerThreadExecutor.getDefault()
+            ?? throw new InvalidOperationException(
+                "The loader's server-thread executor is not available."
+            );
     }
 
     /// <inheritdoc/>

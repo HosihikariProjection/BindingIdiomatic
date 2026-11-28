@@ -19,7 +19,8 @@ public sealed class BoundingBox : IInteropBridge<InteropBoundingBox>
     }
 
     /// <inheritdoc/>
-    public InteropBoundingBox Interop => _interop ?? throw new ObjectDisposedException(nameof(BoundingBox));
+    public InteropBoundingBox Interop =>
+        _interop ?? throw new ObjectDisposedException(nameof(BoundingBox));
 
     /// <summary>The native handle, or zero once the instance was invalidated.</summary>
     public nint Handle => _interop?.Handle ?? 0;
@@ -69,7 +70,8 @@ public sealed class BoundingBox : IInteropBridge<InteropBoundingBox>
         return value is null ? null : OwnedAabb.Adopt(value);
     }
 
-    private static BoundingBox? Wrap(InteropBoundingBox? value) => value is null ? null : From(value);
+    private static BoundingBox? Wrap(InteropBoundingBox? value) =>
+        value is null ? null : From(value);
 
     /// <summary>Invalidates this instance. The native box is untouched.</summary>
     public void Dispose() => _interop = null;

@@ -36,7 +36,10 @@ public sealed class ServerSynchronizationContext : SynchronizationContext
     /// <param name="executor">The carrier's way of running work on that thread.</param>
     /// <param name="onError">Receives a continuation that threw; when omitted the exception is swallowed.</param>
     /// <returns>The installed context.</returns>
-    public static ServerSynchronizationContext Install(IServerExecutor executor, Action<Exception>? onError = null)
+    public static ServerSynchronizationContext Install(
+        IServerExecutor executor,
+        Action<Exception>? onError = null
+    )
     {
         ArgumentNullException.ThrowIfNull(executor);
         var context = new ServerSynchronizationContext(executor, onError)
@@ -97,7 +100,8 @@ public sealed class ServerSynchronizationContext : SynchronizationContext
                     done.Set();
                 }
             },
-            null);
+            null
+        );
         done.Wait();
         if (failure is not null)
         {

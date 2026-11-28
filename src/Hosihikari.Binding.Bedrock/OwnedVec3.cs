@@ -6,9 +6,7 @@ namespace Hosihikari.Binding.Bedrock;
 /// have the shim allocate a vector, so those return this type rather than the borrowed
 /// <see cref="Vec3"/>.
 /// </remarks>
-public sealed class OwnedVec3 :
-    IDisposable,
-    IInteropBridge<InteropVec3>
+public sealed class OwnedVec3 : IDisposable, IInteropBridge<InteropVec3>
 {
     private InteropVec3? _interop;
 

@@ -5,19 +5,19 @@ namespace Hosihikari.Binding.Bedrock;
 /// The owned half of the chunk-position pair: the shim has real factories for it, so it is
 /// created here and destroyed on dispose. The borrowed counterpart arrives from another object.
 /// </remarks>
-public sealed class OwnedChunkPos :
-    IDisposable,
-    IInteropBridge<InteropChunkPos>
+public sealed class OwnedChunkPos : IDisposable, IInteropBridge<InteropChunkPos>
 {
     private InteropChunkPos? _interop;
 
     private OwnedChunkPos(InteropChunkPos interop) => _interop = interop;
 
     /// <summary>Creates a chunk position from a block position.</summary>
-    public OwnedChunkPos(BlockPos position) : this(CreateFrom(position)) { }
+    public OwnedChunkPos(BlockPos position)
+        : this(CreateFrom(position)) { }
 
     /// <summary>Creates a chunk position from a vector.</summary>
-    public OwnedChunkPos(Vec3 position) : this(CreateFrom(position)) { }
+    public OwnedChunkPos(Vec3 position)
+        : this(CreateFrom(position)) { }
 
     private static InteropChunkPos CreateFrom(BlockPos position)
     {
@@ -32,7 +32,8 @@ public sealed class OwnedChunkPos :
     }
 
     /// <inheritdoc/>
-    public InteropChunkPos Interop => _interop ?? throw new ObjectDisposedException(nameof(OwnedChunkPos));
+    public InteropChunkPos Interop =>
+        _interop ?? throw new ObjectDisposedException(nameof(OwnedChunkPos));
 
     /// <summary>The native handle, or zero once disposed.</summary>
     public nint Handle => _interop?.Handle ?? 0;

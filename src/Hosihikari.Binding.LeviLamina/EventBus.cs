@@ -22,7 +22,8 @@ public sealed class EventBus : IInteropBridge<InteropEventBus>
 
     /// <summary>The bus instance, registered on an explicit scope.</summary>
     /// <param name="scope">The scope that owns the bridged identity.</param>
-    public static EventBus InstanceOn(BindingScope scope) => From(InteropEventBus.getInstance(), scope);
+    public static EventBus InstanceOn(BindingScope scope) =>
+        From(InteropEventBus.getInstance(), scope);
 
     /// <summary>Bridges an Interop wrapper, reusing the instance already registered for the target.</summary>
     /// <param name="interop">The wrapper to bridge.</param>
@@ -30,7 +31,8 @@ public sealed class EventBus : IInteropBridge<InteropEventBus>
     public static EventBus From(InteropEventBus interop, BindingScope scope)
     {
         ArgumentNullException.ThrowIfNull(interop);
-        var identities = BindingScope.Require(scope).Identities
+        var identities =
+            BindingScope.Require(scope).Identities
             ?? throw new InvalidOperationException("The scope does not track identities.");
 
         var generation = scope.Generations?.GenerationOf(interop.Handle) ?? 0;
@@ -47,7 +49,8 @@ public sealed class EventBus : IInteropBridge<InteropEventBus>
     }
 
     /// <inheritdoc/>
-    public InteropEventBus Interop => _interop ?? throw new ObjectDisposedException(nameof(EventBus));
+    public InteropEventBus Interop =>
+        _interop ?? throw new ObjectDisposedException(nameof(EventBus));
 
     /// <summary>The native handle, or zero once the instance was invalidated.</summary>
     public nint Handle => _interop?.Handle ?? 0;
@@ -70,7 +73,8 @@ public sealed class EventBus : IInteropBridge<InteropEventBus>
     public bool HasListener(ulong id) => Interop.hasListener(id);
 
     /// <summary>Whether a listener is registered for an event id.</summary>
-    public bool HasListener(ulong id, InteropEventIdView eventId) => Interop.hasListener(id, eventId);
+    public bool HasListener(ulong id, InteropEventIdView eventId) =>
+        Interop.hasListener(id, eventId);
 
     /// <summary>Adds a listener for an event id.</summary>
     public bool AddListener(InteropSharedHandle listener, InteropEventIdView eventId) =>
@@ -89,13 +93,15 @@ public sealed class EventBus : IInteropBridge<InteropEventBus>
     /// <summary>Publishes an event.</summary>
     public void Publish(
         global::Hosihikari.Binding.LeviLamina.Interop.ll.@event.Event @event,
-        InteropEventIdView eventId) => Interop.publish(@event, eventId);
+        InteropEventIdView eventId
+    ) => Interop.publish(@event, eventId);
 
     /// <summary>Publishes an event under a module name.</summary>
     public void Publish(
         string modName,
         global::Hosihikari.Binding.LeviLamina.Interop.ll.@event.Event @event,
-        InteropEventIdView eventId) => Interop.publish(modName, @event, eventId);
+        InteropEventIdView eventId
+    ) => Interop.publish(modName, @event, eventId);
 
     /// <summary>
     /// The caller's default scope. Kept out of line because Assembly.GetCallingAssembly is

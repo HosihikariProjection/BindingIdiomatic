@@ -8,9 +8,7 @@ namespace Hosihikari.Binding.Bedrock;
 /// block position, so one is only ever adopted from an accessor that allocated it; there is
 /// no constructor and no <c>CopyOf</c>.
 /// </remarks>
-public sealed class OwnedBlockPos :
-    IDisposable,
-    IInteropBridge<InteropBlockPos>
+public sealed class OwnedBlockPos : IDisposable, IInteropBridge<InteropBlockPos>
 {
     private InteropBlockPos? _interop;
 
@@ -20,7 +18,8 @@ public sealed class OwnedBlockPos :
     internal static OwnedBlockPos Adopt(InteropBlockPos interop) => new(interop);
 
     /// <inheritdoc/>
-    public InteropBlockPos Interop => _interop ?? throw new ObjectDisposedException(nameof(OwnedBlockPos));
+    public InteropBlockPos Interop =>
+        _interop ?? throw new ObjectDisposedException(nameof(OwnedBlockPos));
 
     /// <summary>The native handle, or zero once disposed.</summary>
     public nint Handle => _interop?.Handle ?? 0;

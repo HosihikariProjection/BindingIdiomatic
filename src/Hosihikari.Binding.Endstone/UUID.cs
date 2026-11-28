@@ -15,7 +15,8 @@ public sealed class UUID : IInteropBridge<InteropUUID>
     public static UUID From(InteropUUID interop, BindingScope scope)
     {
         ArgumentNullException.ThrowIfNull(interop);
-        var identities = BindingScope.Require(scope).Identities
+        var identities =
+            BindingScope.Require(scope).Identities
             ?? throw new InvalidOperationException("The scope does not track identities.");
 
         var generation = scope.Generations?.GenerationOf(interop.Handle) ?? 0;
@@ -54,7 +55,9 @@ public sealed class UUID : IInteropBridge<InteropUUID>
 
     /// <summary>Whether two ids are equal.</summary>
     public static bool operator ==(UUID? left, UUID? right) =>
-        left is null ? right is null : right is not null && left.Interop.str() == right.Interop.str();
+        left is null
+            ? right is null
+            : right is not null && left.Interop.str() == right.Interop.str();
 
     /// <summary>Whether two ids differ.</summary>
     public static bool operator !=(UUID? left, UUID? right) => !(left == right);

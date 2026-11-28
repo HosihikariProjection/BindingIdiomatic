@@ -49,7 +49,8 @@ public sealed class BindingScope : IDisposable
         ArgumentNullException.ThrowIfNull(assembly);
         return Defaults.GetValue(
             assembly,
-            static _ => new BindingScope { Identities = new IdentityRegistry() });
+            static _ => new BindingScope { Identities = new IdentityRegistry() }
+        );
     }
 
     /// <summary>Replaces the default scope for <paramref name="assembly"/>.</summary>
@@ -68,7 +69,8 @@ public sealed class BindingScope : IDisposable
         var resolved = scope ?? For(Assembly.GetCallingAssembly());
         return resolved._disposed
             ? throw new InvalidOperationException(
-                "The BindingScope is already disposed. Create a new one, or pass a live scope explicitly.")
+                "The BindingScope is already disposed. Create a new one, or pass a live scope explicitly."
+            )
             : resolved;
     }
 
@@ -77,7 +79,8 @@ public sealed class BindingScope : IDisposable
     /// When the scope is already disposed, the reclaimable is disposed immediately. That keeps
     /// "subscribe after release" from leaking instead of failing.
     /// </remarks>
-    public T Track<T>(T reclaimable) where T : IDisposable
+    public T Track<T>(T reclaimable)
+        where T : IDisposable
     {
         ArgumentNullException.ThrowIfNull(reclaimable);
 

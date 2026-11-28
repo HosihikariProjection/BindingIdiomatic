@@ -20,7 +20,8 @@ public sealed class CommandMap : IInteropBridge<InteropCommandMap>
     }
 
     /// <inheritdoc/>
-    public InteropCommandMap Interop => _interop ?? throw new ObjectDisposedException(nameof(CommandMap));
+    public InteropCommandMap Interop =>
+        _interop ?? throw new ObjectDisposedException(nameof(CommandMap));
 
     /// <summary>The native handle, or zero once the instance was invalidated.</summary>
     public nint Handle => _interop?.Handle ?? 0;

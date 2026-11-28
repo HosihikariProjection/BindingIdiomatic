@@ -24,15 +24,19 @@ public static class EventBus
         Action<Event> handler,
         EventPriority priority = EventPriority.Normal,
         bool ignoreCancelled = false,
-        BindingScope? scope = null)
+        BindingScope? scope = null
+    )
     {
         ArgumentNullException.ThrowIfNull(owner);
         ArgumentException.ThrowIfNullOrEmpty(eventName);
         ArgumentNullException.ThrowIfNull(handler);
 
         var resolved = BindingScope.Require(scope ?? CallerScope());
-        var manager = owner.Interop.getServer()?.getPluginManager()
-            ?? throw new InvalidOperationException("The plugin has no server; the event cannot be registered.");
+        var manager =
+            owner.Interop.getServer()?.getPluginManager()
+            ?? throw new InvalidOperationException(
+                "The plugin has no server; the event cannot be registered."
+            );
 
         var subscription = new EventSubscription(handler, resolved);
         manager.registerEvent(
@@ -42,7 +46,8 @@ public static class EventBus
             EventSubscription.ReleasePointer,
             (int)priority,
             owner.Interop,
-            ignoreCancelled);
+            ignoreCancelled
+        );
         return subscription;
     }
 

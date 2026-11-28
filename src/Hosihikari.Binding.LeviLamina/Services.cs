@@ -20,19 +20,24 @@ public static class Services
     public static nint? ServerInstance => InteropServiceFunctions.getServerInstance();
 
     /// <summary>The network system, or <see langword="null"/> when not available.</summary>
-    public static nint? NetworkSystem(bool isClientSide) => InteropServiceFunctions.getNetworkSystem(isClientSide);
+    public static nint? NetworkSystem(bool isClientSide) =>
+        InteropServiceFunctions.getNetworkSystem(isClientSide);
 
     /// <summary>The Minecraft instance, or <see langword="null"/> when not available.</summary>
-    public static nint? Minecraft(bool isClientSide) => InteropServiceFunctions.getMinecraft(isClientSide);
+    public static nint? Minecraft(bool isClientSide) =>
+        InteropServiceFunctions.getMinecraft(isClientSide);
 
     /// <summary>The command registry, or <see langword="null"/> when not available.</summary>
-    public static nint? CommandRegistry(bool isClientSide) => InteropServiceFunctions.getCommandRegistry(isClientSide);
+    public static nint? CommandRegistry(bool isClientSide) =>
+        InteropServiceFunctions.getCommandRegistry(isClientSide);
 
     /// <summary>The server network handler, or <see langword="null"/> when not available.</summary>
-    public static nint? ServerNetworkHandler(bool isClientSide) => InteropServiceFunctions.getServerNetworkHandler(isClientSide);
+    public static nint? ServerNetworkHandler(bool isClientSide) =>
+        InteropServiceFunctions.getServerNetworkHandler(isClientSide);
 
     /// <summary>The resource pack repository, or <see langword="null"/> when not available.</summary>
-    public static nint? ResourcePackRepository(bool isClientSide) => InteropServiceFunctions.getResourcePackRepository(isClientSide);
+    public static nint? ResourcePackRepository(bool isClientSide) =>
+        InteropServiceFunctions.getResourcePackRepository(isClientSide);
 
     /// <summary>The properties settings, or <see langword="null"/> when not available.</summary>
     public static nint? PropertiesSettings => InteropServiceFunctions.getPropertiesSettings();

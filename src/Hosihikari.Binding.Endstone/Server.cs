@@ -21,7 +21,8 @@ public sealed class Server : IInteropBridge<InteropServer>
     public static Server From(InteropServer interop, BindingScope scope)
     {
         ArgumentNullException.ThrowIfNull(interop);
-        var identities = BindingScope.Require(scope).Identities
+        var identities =
+            BindingScope.Require(scope).Identities
             ?? throw new InvalidOperationException("The scope does not track identities.");
 
         var generation = scope.Generations?.GenerationOf(interop.Handle) ?? 0;
@@ -182,7 +183,8 @@ public sealed class Server : IInteropBridge<InteropServer>
     private static BindingScope CallerScope() => BindingScope.For(Assembly.GetCallingAssembly());
 
     /// <summary>Broadcasts a raw message.</summary>
-    public void Broadcast(Binding.Endstone.Interop.Variant_228e24a8 message) => Interop.broadcastMessage(message);
+    public void Broadcast(Binding.Endstone.Interop.Variant_228e24a8 message) =>
+        Interop.broadcastMessage(message);
 
     /// <summary>Broadcasts a message to players with a permission.</summary>
     public void Broadcast(Binding.Endstone.Interop.Variant_228e24a8 message, string permission) =>

@@ -4,9 +4,7 @@ namespace Hosihikari.Binding.Bedrock;
 /// <remarks>
 /// The owned half of the box pair. The native box is destroyed on dispose.
 /// </remarks>
-public sealed class OwnedAabb :
-    IDisposable,
-    IInteropBridge<InteropAabbB>
+public sealed class OwnedAabb : IDisposable, IInteropBridge<InteropAabbB>
 {
     private InteropAabbB? _interop;
 
@@ -17,7 +15,10 @@ public sealed class OwnedAabb :
     {
         ArgumentNullException.ThrowIfNull(min);
         ArgumentNullException.ThrowIfNull(max);
-        _interop = Factories.Require(InteropAabbB.Create(min.Interop, max.Interop), "a bounding box");
+        _interop = Factories.Require(
+            InteropAabbB.Create(min.Interop, max.Interop),
+            "a bounding box"
+        );
     }
 
     /// <summary>Adopts a wrapper the shim already allocated.</summary>
@@ -27,7 +28,9 @@ public sealed class OwnedAabb :
     public static OwnedAabb CopyOf(AABB other)
     {
         ArgumentNullException.ThrowIfNull(other);
-        return new OwnedAabb(Factories.Require(InteropAabbB.Create(other.Interop), "a copied bounding box"));
+        return new OwnedAabb(
+            Factories.Require(InteropAabbB.Create(other.Interop), "a copied bounding box")
+        );
     }
 
     /// <inheritdoc/>

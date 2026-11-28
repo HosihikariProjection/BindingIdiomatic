@@ -9,7 +9,8 @@ namespace Hosihikari.Binding.Endstone;
 internal static class InteropDisposal
 {
     /// <summary>Disposes the wrapper when the generated type implements <see cref="IDisposable"/>.</summary>
-    public static void DisposeIfDisposable<T>(this T wrapper) where T : class
+    public static void DisposeIfDisposable<T>(this T wrapper)
+        where T : class
     {
         if (wrapper is IDisposable disposable)
         {

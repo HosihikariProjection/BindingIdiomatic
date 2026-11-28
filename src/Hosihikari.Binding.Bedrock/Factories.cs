@@ -10,7 +10,10 @@ namespace Hosihikari.Binding.Bedrock;
 internal static class Factories
 {
     /// <summary>Returns the created wrapper, or throws with the shim's reason.</summary>
-    public static T Require<T>(T? created, string what) where T : class =>
-        created ?? throw new InvalidOperationException(
-            $"Could not create {what}: {NativeMethods.GetLastError() ?? "the shim returned no object."}");
+    public static T Require<T>(T? created, string what)
+        where T : class =>
+        created
+        ?? throw new InvalidOperationException(
+            $"Could not create {what}: {NativeMethods.GetLastError() ?? "the shim returned no object."}"
+        );
 }

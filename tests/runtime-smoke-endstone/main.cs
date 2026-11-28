@@ -6,9 +6,9 @@ using Hosihikari;
 using Hosihikari.Binding;
 using Hosihikari.Binding.Endstone;
 using Hosihikari.Binding.Endstone.Interop;
-using InteropServer = Hosihikari.Binding.Endstone.Interop.endstone.Server;
 using InteropItemStack = Hosihikari.Binding.Endstone.Interop.endstone.ItemStack;
 using InteropItemType = Hosihikari.Binding.Endstone.Interop.endstone.Identifier_endstone__ItemType_;
+using InteropServer = Hosihikari.Binding.Endstone.Interop.endstone.Server;
 
 /// <summary>Exercises the Endstone Idiomatic surface inside a real Endstone process.</summary>
 public sealed class IdiomaticEndstoneSmokePlugin : IPlugin
@@ -25,7 +25,10 @@ public sealed class IdiomaticEndstoneSmokePlugin : IPlugin
 
         try
         {
-            var shimPath = Path.Combine(_context.PackageDirectory, "Hosihikari.Binding.Endstone.Shim.dll");
+            var shimPath = Path.Combine(
+                _context.PackageDirectory,
+                "Hosihikari.Binding.Endstone.Shim.dll"
+            );
             NativeMethods.Load(shimPath);
             log.AppendLine("load=ok");
 
@@ -43,10 +46,14 @@ public sealed class IdiomaticEndstoneSmokePlugin : IPlugin
 
             // Identity: bridging the same server twice yields one instance.
             var serverAgain = Server.From(InteropServer.Borrow(serverHandle), scope);
-            log.AppendLine($"server.identity={(ReferenceEquals(server, serverAgain) ? "ok" : "failed")}");
+            log.AppendLine(
+                $"server.identity={(ReferenceEquals(server, serverAgain) ? "ok" : "failed")}"
+            );
 
             // Player lookups miss rather than throw for an absent name.
-            log.AppendLine($"player.missing={(server.GetPlayer("nosuchplayer", scope) is null ? "ok" : "failed")}");
+            log.AppendLine(
+                $"player.missing={(server.GetPlayer("nosuchplayer", scope) is null ? "ok" : "failed")}"
+            );
 
             // Owned item stack: creation, property folding, disposal.
             // Empty-handle regression: the shim returns a null handle when it cannot resolve a
@@ -55,7 +62,9 @@ public sealed class IdiomaticEndstoneSmokePlugin : IPlugin
             log.AppendLine($"itemtype.created={type is not null}");
             if (type is null)
             {
-                throw new InvalidOperationException($"the item type factory returned null: {NativeMethods.GetLastError() ?? "no reason recorded"}");
+                throw new InvalidOperationException(
+                    $"the item type factory returned null: {NativeMethods.GetLastError() ?? "no reason recorded"}"
+                );
             }
 
             using (var stack = new OwnedItemStack(type, 3, 0))
@@ -69,7 +78,9 @@ public sealed class IdiomaticEndstoneSmokePlugin : IPlugin
             log.AppendLine("itemstack.disposed=ok");
 
             // A borrowed stack never implements IDisposable in this layer.
-            log.AppendLine($"itemstack.borrowed_contract={(!typeof(ItemStack).GetInterfaces().Contains(typeof(IDisposable)) ? "ok" : "failed")}");
+            log.AppendLine(
+                $"itemstack.borrowed_contract={(!typeof(ItemStack).GetInterfaces().Contains(typeof(IDisposable)) ? "ok" : "failed")}"
+            );
 
             // Scope reclaim runs.
             var reclaimed = false;
@@ -81,8 +92,12 @@ public sealed class IdiomaticEndstoneSmokePlugin : IPlugin
             scope.Unhandled += _ => reported = true;
             EventFiring.FireAll<object?>(
                 scope,
-                [new Action<object?>(_ => throw new InvalidOperationException("smoke")), new Action<object?>(_ => reached = true)],
-                null);
+                [
+                    new Action<object?>(_ => throw new InvalidOperationException("smoke")),
+                    new Action<object?>(_ => reached = true),
+                ],
+                null
+            );
             log.AppendLine($"handler.isolated={reached && reported}");
 
             scope.Dispose();
@@ -105,9 +120,7 @@ public sealed class IdiomaticEndstoneSmokePlugin : IPlugin
 
     public PluginHookResult OnDisable() => PluginHookResult.Allow();
 
-    public void OnUnload()
-    {
-    }
+    public void OnUnload() { }
 }
 
 sealed class SmokeReclaimable(Action onDispose) : IDisposable

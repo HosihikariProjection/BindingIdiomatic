@@ -18,7 +18,8 @@ public sealed class Player : IInteropBridge<InteropPlayer>
     public static Player From(InteropPlayer interop, BindingScope scope)
     {
         ArgumentNullException.ThrowIfNull(interop);
-        var identities = BindingScope.Require(scope).Identities
+        var identities =
+            BindingScope.Require(scope).Identities
             ?? throw new InvalidOperationException("The scope does not track identities.");
 
         var generation = scope.Generations?.GenerationOf(interop.Handle) ?? 0;
@@ -139,7 +140,8 @@ public sealed class Player : IInteropBridge<InteropPlayer>
     public void SendMap(MapView map) => Interop.sendMap(map);
 
     /// <summary>Sends a raw packet to the player.</summary>
-    public void SendPacket(int packetId, string payload) => Interop.sendPacket(packet_id: packetId, payload);
+    public void SendPacket(int packetId, string payload) =>
+        Interop.sendPacket(packet_id: packetId, payload);
 
     /// <summary>Sends a popup to the player.</summary>
     public void SendPopup(string message) => Interop.sendPopup(message);

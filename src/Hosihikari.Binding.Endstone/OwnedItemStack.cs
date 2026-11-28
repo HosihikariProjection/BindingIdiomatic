@@ -8,9 +8,7 @@ namespace Hosihikari.Binding.Endstone;
 /// this type out, while a stack reached through another object's getter arrives as a borrowed
 /// <see cref="ItemStack"/>. The native stack is destroyed on dispose.
 /// </remarks>
-public sealed class OwnedItemStack :
-    IDisposable,
-    IInteropBridge<InteropItemStack>
+public sealed class OwnedItemStack : IDisposable, IInteropBridge<InteropItemStack>
 {
     private InteropItemStack? _interop;
 
@@ -18,20 +16,22 @@ public sealed class OwnedItemStack :
 
     /// <summary>Creates a stack of <paramref name="type"/> with an amount and data value.</summary>
     public OwnedItemStack(Identifier_endstone__ItemType_ type, int amount, int data)
-        : this(Require(InteropItemStack.Create(type, amount, data), "an item stack"))
-    {
-    }
+        : this(Require(InteropItemStack.Create(type, amount, data), "an item stack")) { }
 
     /// <summary>Copies an existing Interop wrapper into an owned stack.</summary>
     public static OwnedItemStack FromInterop(InteropItemStack other)
     {
         ArgumentNullException.ThrowIfNull(other);
-        return new OwnedItemStack(Require(InteropItemStack.Create_bea8b69c(other), "a copied item stack"));
+        return new OwnedItemStack(
+            Require(InteropItemStack.Create_bea8b69c(other), "a copied item stack")
+        );
     }
 
     private static InteropItemStack Require(InteropItemStack? created, string what) =>
-        created ?? throw new InvalidOperationException(
-            $"Could not create {what}: {NativeMethods.GetLastError() ?? "the shim returned no object."}");
+        created
+        ?? throw new InvalidOperationException(
+            $"Could not create {what}: {NativeMethods.GetLastError() ?? "the shim returned no object."}"
+        );
 
     /// <summary>Copies a borrowed stack into an owned one.</summary>
     /// <param name="other">The borrowed stack to copy.</param>
@@ -42,7 +42,8 @@ public sealed class OwnedItemStack :
     }
 
     /// <inheritdoc/>
-    public InteropItemStack Interop => _interop ?? throw new ObjectDisposedException(nameof(OwnedItemStack));
+    public InteropItemStack Interop =>
+        _interop ?? throw new ObjectDisposedException(nameof(OwnedItemStack));
 
     /// <summary>The native handle, or zero once disposed.</summary>
     public nint Handle => _interop?.Handle ?? 0;
@@ -99,7 +100,9 @@ public sealed class OwnedItemStack :
 
     /// <summary>Whether two stacks are equal.</summary>
     public static bool operator ==(OwnedItemStack? left, OwnedItemStack? right) =>
-        left is null ? right is null : right is not null && left.Interop.operator_equal(right.Interop);
+        left is null
+            ? right is null
+            : right is not null && left.Interop.operator_equal(right.Interop);
 
     /// <summary>Whether two stacks differ.</summary>
     public static bool operator !=(OwnedItemStack? left, OwnedItemStack? right) => !(left == right);

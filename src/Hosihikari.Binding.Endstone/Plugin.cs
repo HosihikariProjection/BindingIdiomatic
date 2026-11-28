@@ -18,7 +18,8 @@ public sealed class Plugin : IInteropBridge<InteropPlugin>
     public static Plugin From(InteropPlugin interop, BindingScope scope)
     {
         ArgumentNullException.ThrowIfNull(interop);
-        var identities = BindingScope.Require(scope).Identities
+        var identities =
+            BindingScope.Require(scope).Identities
             ?? throw new InvalidOperationException("The scope does not track identities.");
 
         var generation = scope.Generations?.GenerationOf(interop.Handle) ?? 0;

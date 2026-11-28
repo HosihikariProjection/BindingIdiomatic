@@ -20,7 +20,8 @@ public sealed class ItemStack : IInteropBridge<InteropItemStack>
     }
 
     /// <inheritdoc/>
-    public InteropItemStack Interop => _interop ?? throw new ObjectDisposedException(nameof(ItemStack));
+    public InteropItemStack Interop =>
+        _interop ?? throw new ObjectDisposedException(nameof(ItemStack));
 
     /// <summary>The native handle, or zero once the instance was invalidated.</summary>
     public nint Handle => _interop?.Handle ?? 0;
@@ -54,7 +55,9 @@ public sealed class ItemStack : IInteropBridge<InteropItemStack>
 
     /// <summary>Whether two stacks are equal.</summary>
     public static bool operator ==(ItemStack? left, ItemStack? right) =>
-        left is null ? right is null : right is not null && left.Interop.operator_equal(right.Interop);
+        left is null
+            ? right is null
+            : right is not null && left.Interop.operator_equal(right.Interop);
 
     /// <summary>Whether two stacks differ.</summary>
     public static bool operator !=(ItemStack? left, ItemStack? right) => !(left == right);
