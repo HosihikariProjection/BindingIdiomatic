@@ -70,13 +70,29 @@ def declared_types(generated: Path) -> set[str]:
     return found
 
 
+def generated_tree(siblings: Path, repo: str, plural_root: str) -> Path:
+    """Locate the generated tree under either the singular or the checked-in plural spelling.
+
+    The layer publishes the singular `Hosihikari.Binding` root (ADR-0022), but surfaces that
+    have not been renamed yet name their tree `Hosihikari.Bindings`. Without the fallback the
+    tree is reported missing on every run.
+    """
+    singular_root = plural_root
+    plural_alt = plural_root.replace("Hosihikari.Binding.", "Hosihikari.Bindings.", 1)
+    for name in (singular_root, plural_alt):
+        candidate = siblings / repo / "src" / name / "Generated"
+        if candidate.is_dir():
+            return candidate
+    return siblings / repo / "src" / plural_root / "Generated"
+
+
 def check_surface(root: Path, siblings: Path, surface: str) -> list[str]:
     repo, plural_root = INTEROP_ROOTS[surface]
     manifest = root / "docs" / f"idiomatic-{surface}.tsv"
     if not manifest.exists():
         return [f"{manifest.name}: missing"]
 
-    generated = siblings / repo / "src" / f"{plural_root}" / "Generated"
+    generated = generated_tree(siblings, repo, plural_root)
     if not generated.is_dir():
         return [f"{manifest.name}: interop tree not found at {generated}"]
 
