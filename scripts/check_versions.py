@@ -41,6 +41,21 @@ def version_of(project: Path) -> str | None:
     return found.group(1).strip() if found else None
 
 
+def interop_project(siblings: Path, repo: str, interop_name: str) -> Path:
+    """Locate the Interop project under either the singular or the checked-in plural spelling.
+
+    The layer publishes the singular `Hosihikari.Binding` root (ADR-0022), but surfaces that
+    have not been renamed yet carry `Hosihikari.Bindings` in their tree. Without the fallback
+    the lookup reports "no <Version>" for those and the pair never gets compared.
+    """
+    plural = interop_name.replace("Hosihikari.Binding.", "Hosihikari.Bindings.", 1)
+    for name in (interop_name, plural):
+        candidate = siblings / repo / "src" / name / f"{name}.csproj"
+        if candidate.exists():
+            return candidate
+    return siblings / repo / "src" / interop_name / f"{interop_name}.csproj"
+
+
 def main(argv: list[str]) -> int:
     root = (
         Path(argv[1]).resolve()
@@ -52,9 +67,7 @@ def main(argv: list[str]) -> int:
     problems: list[str] = []
     for surface, (repo, own_name, interop_name) in PAIRS.items():
         own = version_of(root / "src" / own_name / f"{own_name}.csproj")
-        interop = version_of(
-            siblings / repo / "src" / interop_name / f"{interop_name}.csproj"
-        )
+        interop = version_of(interop_project(siblings, repo, interop_name))
 
         if own is None:
             problems.append(f"{surface}: {own_name} has no <Version>")
