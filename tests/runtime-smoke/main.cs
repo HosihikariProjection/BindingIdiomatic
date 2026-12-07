@@ -79,6 +79,14 @@ public sealed class IdiomaticSmokePlugin : IPlugin
             );
             log.AppendLine($"handler.isolated={reached && reported}");
 
+            // A form is created, filled and destroyed without a player: only the send needs one.
+            using (var form = new ActionForm(scope, "smoke", "form"))
+            {
+                form.AddButton("one");
+                form.AddButton("two", "textures/items/apple");
+                log.AppendLine($"form.create={(form.Handle != 0 ? "ok" : "failed")}");
+            }
+
             // Disposing the scope clears the identity registry it owns.
             var registry = scope.Identities!;
             log.AppendLine(
