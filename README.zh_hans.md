@@ -31,7 +31,7 @@ Idiomatic 镜像拥有权。只能借用到达的类型不实现 `IDisposable`�
 
 ## 现状
 
-共享基座包含身份表、作用域、事件分发、错误通道，以及服务端 SynchronizationContext 与配套的 TaskScheduler。各面覆盖：Bedrock 的值类型（向量、方块坐标与区块坐标、浮点盒与方块对齐盒两对）；Endstone 的玩家/服务器/物品/世界/命令/插件类型，含托管事件注册与 ActionForm；LeviLamina 的服务、命令、事件、Hook 与服务端线程执行器入口。
+共享基座包含身份表、作用域、事件分发、错误通道，以及服务端 SynchronizationContext 与配套的 TaskScheduler。各面覆盖：Bedrock 的值类型（向量、方块坐标与区块坐标、浮点盒与方块对齐盒两对）；Endstone 的玩家/服务器/物品/世界/命令/插件类型，含托管事件注册与 ActionForm；LeviLamina 的服务、命令、事件、Hook、ActionForm 与服务端线程执行器入口。
 
 三个运行时冒烟在真实服务器里加载本层：
 
