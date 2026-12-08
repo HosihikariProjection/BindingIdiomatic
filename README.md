@@ -31,7 +31,7 @@ Nothing switches threads for you. Game object affinity is documented on each mem
 
 ## Current state
 
-The shared base carries the identity registry, scopes, event firing, the error channel and the server synchronization context with its task scheduler. The surfaces cover the Bedrock value types (vectors, block and chunk positions, the floating and block-aligned box pairs), the Endstone player/server/item/level/command/plugin types with managed event registration and action forms, and the LeviLamina service, command, event, hook, action-form and server-thread executor entry points.
+The shared base carries the identity registry, scopes, event firing, the error channel and the server synchronization context with its task scheduler. The surfaces cover the Bedrock value types (vectors, block and chunk positions, the floating and block-aligned box pairs), the Endstone player/server/item/level/command/plugin types with managed event registration, action forms with header/label/divider elements and message forms, and the LeviLamina service, command, event, hook, action/message/modal forms with update sessions and server-thread executor entry points.
 
 Three runtime smokes load the layer inside a real server:
 

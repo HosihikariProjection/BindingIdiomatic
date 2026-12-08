@@ -4,8 +4,8 @@ param(
     [string]$Python = "",
     [string]$LlvmRoot = "$env:LOCALAPPDATA\Temp\hosihikari-llvm\clang+llvm-23.1.0-x86_64-pc-windows-msvc",
     [string]$GeneratorRoot = "",
-    # The server's host is a released v1 build; the local framework may be on v2, whose loader
-    # cannot load into it. Name a v1 checkout here when the two diverge.
+    # The loader must speak the same plugin API as the deployed host; name another checkout
+    # here when the local framework main is not that version.
     [string]$LoaderRepo = "",
     # The shim only changes when the generated sources do; keep it across reruns.
     [switch]$SkipShimBuild,
@@ -91,6 +91,17 @@ Copy-Item (Join-Path $LoaderRepo "pack\manifest.json") $LoaderPackage -ErrorActi
     dependencies = @(@{ name = 'hosihikari' })
     extraInfo    = [ordered]@{ api_version = '2'; manifest_version = '1'; loader = 'assembly' }
 } | ConvertTo-Json -Depth 6 | Set-Content (Join-Path $LoaderPackage "manifest.json") -Encoding UTF8
+# The host loader speaks the schemaVersion 1 manifest; manifest.json alone is read as a legacy package.
+@{
+    schemaVersion = 1
+    name          = 'hosihikari-csharp'
+    entry         = 'Hosihikari.PluginLoader.CSharp.dll'
+    version       = '1.1.0'
+    loader        = 'assembly'
+    kind          = 'loader'
+    apiVersion    = 3
+    dependencies  = @(@{ name = 'hosihikari' })
+} | ConvertTo-Json -Depth 6 | Set-Content (Join-Path $LoaderPackage "hosihikari.json") -Encoding UTF8
 
 $InteropDll = Join-Path $WorkspaceRoot "Binding.Endstone\src\Hosihikari.Binding.Endstone.Interop\bin\Release\net10.0\Hosihikari.Binding.Endstone.Interop.dll"
 $AbiDll = Join-Path (Split-Path $InteropDll -Parent) "Hosihikari.Binding.Abi.dll"
@@ -101,7 +112,7 @@ $PluginSource = Join-Path $RepoRoot "tests\runtime-smoke-endstone"
 $PluginTarget = Join-Path $ServerRoot "plugins\idiomatic-endstone-smoke"
 $DataTarget = Join-Path $ServerRoot "data\hosihikari\idiomatic-endstone-smoke"
 
-foreach ($file in @($InteropDll, $AbiDll, $BaseDll, $EndstoneIdiomaticDll, $ShimDll, (Join-Path $PluginSource "main.cs"), (Join-Path $PluginSource "manifest.json"))) {
+foreach ($file in @($InteropDll, $AbiDll, $BaseDll, $EndstoneIdiomaticDll, $ShimDll, (Join-Path $PluginSource "main.cs"), (Join-Path $PluginSource "manifest.json"), (Join-Path $PluginSource "hosihikari.json"))) {
     if (-not (Test-Path $file)) {
         throw "Runtime smoke input is missing: $file"
     }
@@ -111,6 +122,8 @@ if (Test-Path $PluginTarget) { Remove-Item $PluginTarget -Recurse -Force }
 New-Item -ItemType Directory -Force -Path $PluginTarget | Out-Null
 Copy-Item (Join-Path $PluginSource "main.cs") $PluginTarget -Force
 Copy-Item (Join-Path $PluginSource "manifest.json") $PluginTarget -Force
+# The host loader speaks the schemaVersion 1 manifest; manifest.json alone is read as a legacy package.
+Copy-Item (Join-Path $PluginSource "hosihikari.json") $PluginTarget -Force
 Copy-Item $InteropDll, $AbiDll, $BaseDll, $EndstoneIdiomaticDll, $ShimDll $PluginTarget -Force
 
 if (Test-Path $DataTarget) { Remove-Item $DataTarget -Recurse -Force }
