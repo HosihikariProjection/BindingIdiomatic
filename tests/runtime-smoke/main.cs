@@ -2,6 +2,8 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
 using Hosihikari;
 using Hosihikari.Binding;
 using Hosihikari.Binding.LeviLamina;
@@ -12,9 +14,13 @@ public sealed class IdiomaticSmokePlugin : IPlugin
 {
     private IPluginContext _context = null!;
 
-    public void OnLoad(IPluginContext context) => _context = context;
+    public ValueTask OnLoad(IPluginContext context, CancellationToken cancellationToken)
+    {
+        _context = context;
+        return ValueTask.CompletedTask;
+    }
 
-    public PluginHookResult OnEnable()
+    public ValueTask<PluginHookResult> OnEnable(CancellationToken cancellationToken)
     {
         Directory.CreateDirectory(_context.DataDirectory);
         var resultPath = Path.Combine(_context.DataDirectory, "idiomatic-smoke.txt");
@@ -107,12 +113,13 @@ public sealed class IdiomaticSmokePlugin : IPlugin
         }
 
         File.WriteAllText(resultPath, log.ToString());
-        return PluginHookResult.Allow();
+        return ValueTask.FromResult(PluginHookResult.Allow());
     }
 
-    public PluginHookResult OnDisable() => PluginHookResult.Allow();
+    public ValueTask<PluginHookResult> OnDisable(CancellationToken cancellationToken) =>
+        ValueTask.FromResult(PluginHookResult.Allow());
 
-    public void OnUnload() { }
+    public ValueTask OnUnload(CancellationToken cancellationToken) => ValueTask.CompletedTask;
 
     private static string Describe(nint? handle) => handle is null or 0 ? "unavailable" : "present";
 }
