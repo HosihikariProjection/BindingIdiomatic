@@ -1,4 +1,3 @@
-using System.Runtime.InteropServices;
 using InteropActionForm = global::Hosihikari.Binding.Endstone.Interop.endstone.ActionForm;
 using InteropNativeMethods = global::Hosihikari.Binding.Endstone.Interop.NativeMethods;
 using InteropVariantForm = global::Hosihikari.Binding.Endstone.Interop.Variant_e1e3d57e;
@@ -10,11 +9,18 @@ namespace Hosihikari.Binding.Endstone;
 /// <remarks>
 /// The carrier copies the form when it is shown, so the caller disposes this instance right
 /// after <see cref="Show"/>; the callbacks live on in the native copy.
+/// <para>
+/// The submit callback reports the clicked <em>element</em> ordinal, and the carrier's
+/// per-button callbacks compare it against a counter that only counts buttons — they miss once
+/// a header, label or divider sits in front. Dispatch therefore goes through
+/// <see cref="SetOnSubmit"/>; buttons only carry the shared no-op callback.
+/// </para>
 /// </remarks>
 public sealed class OwnedActionForm : IDisposable
 {
     private InteropActionForm? _form;
     private readonly BindingScope _scope;
+    private readonly FormSession _session = new();
 
     /// <summary>Creates a form with a title and content.</summary>
     public OwnedActionForm(BindingScope scope, string title, string content)
@@ -31,6 +37,9 @@ public sealed class OwnedActionForm : IDisposable
 
     private InteropActionForm Interop =>
         _form ?? throw new ObjectDisposedException(nameof(OwnedActionForm));
+
+    /// <summary>The native handle, or zero once the instance was disposed.</summary>
+    public nint Handle => _form?.Handle ?? 0;
 
     /// <summary>Sets the title.</summary>
     public OwnedActionForm SetTitle(string title)
@@ -55,7 +64,7 @@ public sealed class OwnedActionForm : IDisposable
     public OwnedActionForm AddButton(string text, string? icon, Action<Player> onClick)
     {
         ArgumentNullException.ThrowIfNull(onClick);
-        var state = new FormClickWork(onClick, _scope);
+        var state = new FormClickWork(onClick, _scope, _session);
         using var label = InteropVariantText.CreateString(text);
         Interop.addButton(
             label,
@@ -67,11 +76,59 @@ public sealed class OwnedActionForm : IDisposable
         return this;
     }
 
+    /// <summary>Adds a button whose click is delivered through <see cref="SetOnSubmit"/>.</summary>
+    public OwnedActionForm AddButton(string text, string? icon = null)
+    {
+        using var label = InteropVariantText.CreateString(text);
+        Interop.addButton(label, icon, FormTrampoline.ButtonPointer, 0, 0);
+        return this;
+    }
+
+    /// <summary>Adds a title bar; it takes an element slot.</summary>
+    public OwnedActionForm AddHeader(string text)
+    {
+        using var label = InteropVariantText.CreateString(text);
+        Interop.addHeader(label);
+        return this;
+    }
+
+    /// <summary>Adds plain text; it takes an element slot.</summary>
+    public OwnedActionForm AddLabel(string text)
+    {
+        using var label = InteropVariantText.CreateString(text);
+        Interop.addLabel(label);
+        return this;
+    }
+
+    /// <summary>Adds a horizontal rule; it takes an element slot.</summary>
+    public OwnedActionForm AddDivider()
+    {
+        Interop.addDivider();
+        return this;
+    }
+
+    /// <summary>Sets the handler for a click; it receives the raw element ordinal.</summary>
+    public OwnedActionForm SetOnSubmit(Action<int> onElement)
+    {
+        ArgumentNullException.ThrowIfNull(onElement);
+        var state = new FormSubmitWork(
+            (_, element) => onElement(element),
+            _scope,
+            _session
+        );
+        Interop.setOnSubmit(
+            FormSubmitWork.InvokePointer,
+            state.UserData,
+            FormSubmitWork.ReleasePointer
+        );
+        return this;
+    }
+
     /// <summary>Sets the handler that runs when the player closes the form.</summary>
     public OwnedActionForm SetOnClose(Action<Player> onClose)
     {
         ArgumentNullException.ThrowIfNull(onClose);
-        var state = new FormCloseWork(onClose, _scope);
+        var state = new FormCloseWork(onClose, _scope, _session);
         var form =
             Interop.AsForm_endstone__ActionForm_()
             ?? throw new InvalidOperationException("The carrier did not expose the form base.");
@@ -79,12 +136,18 @@ public sealed class OwnedActionForm : IDisposable
         return this;
     }
 
-    /// <summary>Sends the form to a player; the carrier keeps its own copy.</summary>
-    public void Show(Player player)
+    /// <summary>Sends the form to a player and disposes the caller's copy.</summary>
+    /// <remarks>The returned session flips dead inside the submit or close callback.</remarks>
+    public FormSession Show(Player player)
     {
         ArgumentNullException.ThrowIfNull(player);
-        using var variant = InteropVariantForm.CreateActionForm(Interop);
-        player.Interop.sendForm(variant);
+        using (var variant = InteropVariantForm.CreateActionForm(Interop))
+        {
+            player.Interop.sendForm(variant);
+        }
+
+        Dispose();
+        return _session;
     }
 
     /// <summary>Destroys the caller's copy. A shown form lives on in the carrier.</summary>
@@ -98,116 +161,5 @@ public sealed class OwnedActionForm : IDisposable
 
         _form = null;
         form.Dispose();
-    }
-}
-
-internal sealed class FormClickWork
-{
-    private readonly GCHandle _self;
-    private readonly BindingScope _scope;
-    private Action<Player>? _handler;
-
-    internal FormClickWork(Action<Player> handler, BindingScope scope)
-    {
-        _handler = handler;
-        _scope = scope;
-        _self = GCHandle.Alloc(this);
-    }
-
-    internal nint UserData => GCHandle.ToIntPtr(_self);
-
-    internal static unsafe nint InvokePointer =>
-        (nint)(delegate* unmanaged<nint, nint, void>)&FormTrampoline.Click;
-
-    internal static unsafe nint ReleasePointer =>
-        (nint)(delegate* unmanaged<nint, void>)&FormTrampoline.Release;
-
-    internal void Run(nint player)
-    {
-        var handler = _handler;
-        if (handler is null)
-        {
-            return;
-        }
-
-        try
-        {
-            handler(Player.From(InteropPlayer.Borrow(player), _scope));
-        }
-        catch (Exception exception)
-        {
-            _scope.Report(new BindingError(handler, exception));
-        }
-    }
-}
-
-internal sealed class FormCloseWork
-{
-    private readonly GCHandle _self;
-    private readonly BindingScope _scope;
-    private Action<Player>? _handler;
-
-    internal FormCloseWork(Action<Player> handler, BindingScope scope)
-    {
-        _handler = handler;
-        _scope = scope;
-        _self = GCHandle.Alloc(this);
-    }
-
-    internal nint UserData => GCHandle.ToIntPtr(_self);
-
-    internal static unsafe nint InvokePointer =>
-        (nint)(delegate* unmanaged<nint, nint, void>)&FormTrampoline.Close;
-
-    internal static unsafe nint ReleasePointer =>
-        (nint)(delegate* unmanaged<nint, void>)&FormTrampoline.Release;
-
-    internal void Run(nint player)
-    {
-        var handler = _handler;
-        if (handler is null)
-        {
-            return;
-        }
-
-        try
-        {
-            handler(Player.From(InteropPlayer.Borrow(player), _scope));
-        }
-        catch (Exception exception)
-        {
-            _scope.Report(new BindingError(handler, exception));
-        }
-    }
-}
-
-internal static class FormTrampoline
-{
-    [UnmanagedCallersOnly]
-    internal static void Click(nint userData, nint player)
-    {
-        if (GCHandle.FromIntPtr(userData).Target is FormClickWork work)
-        {
-            work.Run(player);
-        }
-    }
-
-    [UnmanagedCallersOnly]
-    internal static void Close(nint userData, nint player)
-    {
-        if (GCHandle.FromIntPtr(userData).Target is FormCloseWork work)
-        {
-            work.Run(player);
-        }
-    }
-
-    [UnmanagedCallersOnly]
-    internal static void Release(nint userData)
-    {
-        var handle = GCHandle.FromIntPtr(userData);
-        if (handle.IsAllocated)
-        {
-            handle.Free();
-        }
     }
 }

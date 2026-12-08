@@ -11,4 +11,5 @@ Hosihikari.Binding.Endstone.endstone.PlayerJoinEvent	属性	借用版、仅回�
 Hosihikari.Binding.Endstone.endstone.PlayerQuitEvent	属性	借用版、仅回调期间有效；getPlayer 经 AsPlayerEvent 折成 Player 属性
 Hosihikari.Binding.Endstone.endstone.PlayerChatEvent	属性; 方法	借用版、仅回调期间有效；Message 可写回原生；Cancel/IsCancelled 经 ICancellable
 Hosihikari.Binding.Endstone.endstone.Plugin	属性	借用版；getName 折成名称属性；getServer/getPluginManager 留在事件注册路径内部
-Hosihikari.Binding.Endstone.endstone.ActionForm	属性; 方法	拥有版；Create 走构造函数；addButton 收托管点击回调；setTitle/setContent 链式设置；Show 经 Form 变体发送；关闭回调走 Form 基类
+Hosihikari.Binding.Endstone.endstone.ActionForm	属性; 方法	拥有版；Create 走构造函数；元素方法（header/label/divider/button）与 setTitle/setContent 链式；按钮挂共享 no-op，派发走 setOnSubmit 的元素序号；Show 经 Form 变体发送并返回 FormSession；关闭回调走 Form 基类
+Hosihikari.Binding.Endstone.endstone.MessageForm	属性; 方法	拥有版；Create 走前端发射的隐式默认构造器工厂；setButton1/2、setContent 链式，title/onClose 经 AsForm 基类；setOnSubmit 给 0/1；Show 经 MessageForm 变体发送并返回 FormSession

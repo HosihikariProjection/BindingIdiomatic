@@ -2,12 +2,15 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
 using Hosihikari;
 using Hosihikari.Binding;
 using Hosihikari.Binding.Endstone;
 using Hosihikari.Binding.Endstone.Interop;
 using InteropItemStack = Hosihikari.Binding.Endstone.Interop.endstone.ItemStack;
 using InteropItemType = Hosihikari.Binding.Endstone.Interop.endstone.Identifier_endstone__ItemType_;
+using InteropPlugin = Hosihikari.Binding.Endstone.Interop.endstone.Plugin;
 using InteropServer = Hosihikari.Binding.Endstone.Interop.endstone.Server;
 
 /// <summary>Exercises the Endstone Idiomatic surface inside a real Endstone process.</summary>
@@ -15,16 +18,37 @@ public sealed class IdiomaticEndstoneSmokePlugin : IPlugin
 {
     private IPluginContext _context = null!;
 
-    public void OnLoad(IPluginContext context) => _context = context;
+    public ValueTask OnLoad(IPluginContext context, CancellationToken cancellationToken)
+    {
+        _context = context;
+        return ValueTask.CompletedTask;
+    }
 
-    public PluginHookResult OnEnable()
+    public ValueTask<PluginHookResult> OnEnable(CancellationToken cancellationToken)
     {
         Directory.CreateDirectory(_context.DataDirectory);
         var resultPath = Path.Combine(_context.DataDirectory, "idiomatic-endstone-smoke.txt");
         var log = new StringBuilder();
 
-        try
+        // Hooks arrive on a thread the pool did not start; the item registry insists on the
+        // server thread. Post through the carrier's scheduler, the same way the adapters do.
+        var hostHandle = CarrierHostHandle(out var hostDiagnostics);
+        if (hostHandle == 0)
         {
+            log.AppendLine($"error=the carrier host handle is missing ({hostDiagnostics})");
+            log.AppendLine("result=FAIL");
+            File.WriteAllText(resultPath, log.ToString());
+            return ValueTask.FromResult(PluginHookResult.Allow());
+        }
+
+        var owner = Plugin.From(
+            InteropPlugin.Borrow(hostHandle),
+            BindingScope.For(typeof(IdiomaticEndstoneSmokePlugin).Assembly)
+        );
+        new ServerExecutor(owner).Post(() =>
+        {
+            try
+            {
             var shimPath = Path.Combine(
                 _context.PackageDirectory,
                 "Hosihikari.Binding.Endstone.Shim.dll"
@@ -100,6 +124,40 @@ public sealed class IdiomaticEndstoneSmokePlugin : IPlugin
             );
             log.AppendLine($"handler.isolated={reached && reported}");
 
+            // Forms: the element methods append in order; MessageForm is built through the
+            // emitted factory. The loop is the allocation check for that factory: the base
+            // class creator would only reserve 128 of 384 bytes, and 200 rounds with strings
+            // between them would corrupt the heap.
+            using (var action = new OwnedActionForm(scope, "smoke", "form"))
+            {
+                action.AddHeader("head");
+                action.AddLabel("label");
+                action.AddDivider();
+                action.AddButton("one");
+                action.AddButton("two", "textures/items/apple");
+                log.AppendLine($"actionform.create={(action.Handle != 0 ? "ok" : "failed")}");
+            }
+
+            var messageOk = true;
+            for (var i = 0; i < 200; i++)
+            {
+                using var message = new OwnedMessageForm(
+                    scope,
+                    $"smoke {i}",
+                    new string('x', i),
+                    "first",
+                    "second"
+                );
+                messageOk &= message.Handle != 0;
+            }
+
+            log.AppendLine($"messageform.loop={(messageOk ? "ok" : "failed")}");
+
+            using (var message = new OwnedMessageForm(scope, "smoke", "message", "first", "second"))
+            {
+                log.AppendLine($"messageform.create={(message.Handle != 0 ? "ok" : "failed")}");
+            }
+
             scope.Dispose();
             log.AppendLine($"scope.reclaimed={reclaimed}");
             // Disposing the scope clears identities; a borrowed instance stays usable.
@@ -107,20 +165,41 @@ public sealed class IdiomaticEndstoneSmokePlugin : IPlugin
 
             var failures = log.ToString().Split('\n').Count(line => line.Contains("=failed"));
             log.AppendLine(failures == 0 ? "result=OK" : "result=FAIL");
-        }
-        catch (Exception exception)
-        {
-            log.AppendLine($"error={exception.GetType().Name}: {exception.Message}");
-            log.AppendLine("result=FAIL");
-        }
+            }
+            catch (Exception exception)
+            {
+                log.AppendLine($"error={exception.GetType().Name}: {exception.Message}");
+                log.AppendLine("result=FAIL");
+            }
 
-        File.WriteAllText(resultPath, log.ToString());
-        return PluginHookResult.Allow();
+            File.WriteAllText(resultPath, log.ToString());
+        });
+
+        return ValueTask.FromResult(PluginHookResult.Allow());
     }
 
-    public PluginHookResult OnDisable() => PluginHookResult.Allow();
+    /// <summary>The host plugin handle the carrier publishes to its services, or zero.</summary>
+    private nint CarrierHostHandle(out string diagnostics)
+    {
+        // Hosihikari.Carrier is not in the carrier's sharedAssemblies, so the type is taken
+        // from whichever load context the carrier registered it in, not from the plugin's.
+        var hostType = System.Runtime.Loader.AssemblyLoadContext
+            .All.SelectMany(context => context.Assemblies)
+            .Select(assembly => assembly.GetType("Hosihikari.Carrier.ICarrierHost", false))
+            .FirstOrDefault(type => type is not null);
+        var host = hostType is null ? null : _context.CarrierServices.GetService(hostType);
+        diagnostics = $"type={(hostType is not null ? "found" : "missing")}, service={(host is not null ? "found" : "missing")}";        return host?.GetType().GetProperty("Plugin")?.GetValue(host) switch
+        {
+            IntPtr handle => handle,
+            int handle => handle,
+            _ => 0,
+        };
+    }
 
-    public void OnUnload() { }
+    public ValueTask<PluginHookResult> OnDisable(CancellationToken cancellationToken) =>
+        ValueTask.FromResult(PluginHookResult.Allow());
+
+    public ValueTask OnUnload(CancellationToken cancellationToken) => ValueTask.CompletedTask;
 }
 
 sealed class SmokeReclaimable(Action onDispose) : IDisposable

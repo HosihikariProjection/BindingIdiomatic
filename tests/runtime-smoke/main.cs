@@ -88,9 +88,23 @@ public sealed class IdiomaticSmokePlugin : IPlugin
             // A form is created, filled and destroyed without a player: only the send needs one.
             using (var form = new ActionForm(scope, "smoke", "form"))
             {
+                form.AddHeader("head");
+                form.AddLabel("label");
+                form.AddDivider();
                 form.AddButton("one");
                 form.AddButton("two", "textures/items/apple");
                 log.AppendLine($"form.create={(form.Handle != 0 ? "ok" : "failed")}");
+            }
+
+            // A message form is a two-button simple form; a modal is the native modal class.
+            using (var message = new MessageForm(scope, "smoke", "message", "first", "second"))
+            {
+                log.AppendLine($"messageform.create={(message.Handle != 0 ? "ok" : "failed")}");
+            }
+
+            using (var modal = new ModalForm(scope, "smoke", "modal", "upper", "lower"))
+            {
+                log.AppendLine($"modalform.create={(modal.Handle != 0 ? "ok" : "failed")}");
             }
 
             // Disposing the scope clears the identity registry it owns.
