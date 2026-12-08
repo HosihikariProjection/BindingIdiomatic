@@ -46,10 +46,26 @@ $BaseDll = Join-Path $RepoRoot "src\Hosihikari.Binding\bin\Release\net10.0\Hosih
 $LeviIdiomaticDll = Join-Path $RepoRoot "src\Hosihikari.Binding.LeviLamina\bin\Release\net10.0\Hosihikari.Binding.LeviLamina.dll"
 $ShimDll = Join-Path $LeviRepo "artifacts\native\Hosihikari.Binding.LeviLamina.Shim.dll"
 $PluginSource = Join-Path $RepoRoot "tests\runtime-smoke"
-$PluginTarget = Join-Path $ServerRoot "plugins\idiomatic-smoke"
 $DataTarget = Join-Path $ServerRoot "data\hosihikari\idiomatic-smoke"
 
-foreach ($file in @($InteropDll, $AbiDll, $BaseDll, $LeviIdiomaticDll, $ShimDll, (Join-Path $PluginSource "main.cs"), (Join-Path $PluginSource "manifest.json"))) {
+# The scanned directory is server configuration, not a constant: a root whose
+# PreLoaderConfig.json points modsPath elsewhere never sees a plugin put in plugins/.
+$modsPath = 'plugins'
+$configFile = Join-Path $ServerRoot 'PreLoaderConfig.json'
+if (Test-Path $configFile) {
+    $configText = Get-Content $configFile -Raw
+    if ($configText -match '"modsPath"\s*:\s*"([^"]+)"') {
+        $configured = $Matches[1].Trim('/\')
+        if ($configured.StartsWith('./') -or $configured.StartsWith('.\')) {
+            $configured = $configured.Substring(2)
+        }
+        if ($configured) { $modsPath = $configured }
+    }
+}
+$PluginTarget = Join-Path (Join-Path $ServerRoot $modsPath) "idiomatic-smoke"
+
+
+foreach ($file in @($InteropDll, $AbiDll, $BaseDll, $LeviIdiomaticDll, $ShimDll, (Join-Path $PluginSource "main.cs"), (Join-Path $PluginSource "manifest.json"), (Join-Path $PluginSource "hosihikari.json"))) {
     if (-not (Test-Path $file)) {
         throw "Runtime smoke input is missing: $file"
     }
@@ -61,6 +77,8 @@ if (Test-Path $PluginTarget) {
 New-Item -ItemType Directory -Force -Path $PluginTarget | Out-Null
 Copy-Item (Join-Path $PluginSource "main.cs") $PluginTarget -Force
 Copy-Item (Join-Path $PluginSource "manifest.json") $PluginTarget -Force
+# The host loader speaks the schemaVersion 1 manifest; manifest.json alone is read as a legacy package.
+Copy-Item (Join-Path $PluginSource "hosihikari.json") $PluginTarget -Force
 Copy-Item $InteropDll $PluginTarget -Force
 Copy-Item $AbiDll $PluginTarget -Force
 Copy-Item $BaseDll $PluginTarget -Force
@@ -71,7 +89,7 @@ if (Test-Path $DataTarget) {
     Remove-Item $DataTarget -Recurse -Force
 }
 
-Remove-Item (Join-Path $ServerRoot "plugins\idiomatic_smoke.dll") -Force -ErrorAction SilentlyContinue
+Remove-Item (Join-Path (Join-Path $ServerRoot $modsPath) "idiomatic_smoke.dll") -Force -ErrorAction SilentlyContinue
 
 Set-Content -Path (Join-Path $ServerRoot "eula.txt") -Value "eula=true"
 $LogDirectory = Join-Path $RepoRoot "artifacts"
