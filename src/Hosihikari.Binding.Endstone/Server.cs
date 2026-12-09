@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using InteropNativeMethods = global::Hosihikari.Binding.Endstone.Interop.NativeMethods;
 
 namespace Hosihikari.Binding.Endstone;
 
@@ -126,6 +127,11 @@ public sealed class Server : IInteropBridge<InteropServer>
     /// <summary>The command sender for the console.</summary>
     public ConsoleCommandSender CommandSender => Interop.getCommandSender();
 
+    /// <summary>The command map the server dispatches through.</summary>
+    /// <remarks>The map is a host-owned singleton; the wrapper is borrowed.</remarks>
+    public CommandMap GetCommandMap() =>
+        CommandMap.From(InteropCommandMap.Borrow(InteropNativeMethods.GetCommandMap()));
+
     /// <summary>The item factory.</summary>
     public ItemFactory ItemFactory => Interop.getItemFactory();
 
@@ -192,8 +198,11 @@ public sealed class Server : IInteropBridge<InteropServer>
 
     /// <summary>Runs a command as a sender.</summary>
     /// <returns>Whether the command succeeded.</returns>
-    public bool DispatchCommand(CommandSender sender, string commandLine) =>
-        Interop.dispatchCommand(sender, commandLine);
+    public bool DispatchCommand(CommandSender sender, string commandLine)
+    {
+        ArgumentNullException.ThrowIfNull(sender);
+        return Interop.dispatchCommand(sender.Interop, commandLine);
+    }
 
     /// <summary>Reloads the server.</summary>
     public void Reload() => Interop.reload();
