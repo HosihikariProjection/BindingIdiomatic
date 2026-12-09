@@ -9,7 +9,7 @@ Hosihikari.Binding.Endstone.endstone.CommandMap	方法; 索引器	借用版；Cr
 Hosihikari.Binding.Endstone.endstone.CommandSender	属性; 方法	借用版、仅派发期间有效；getName 折成 Name；TryAsPlayer 折成 AsPlayer（可空）；sendMessage/sendErrorMessage 折成 SendMessage/SendError
 Hosihikari.Binding.Endstone.endstone.Command	属性; 方法	拥有版，Create 出拥有实例，查找得到时持共享引用；getName 折成 Name；asPluginCommand 折成 AsPluginCommand
 Hosihikari.Binding.Endstone.endstone.PluginCommand	属性; 方法	拥有版，Create 拷贝定义；setExecutor 保留方法；Adopt 交出原生指针换成共享 Command；getPlugin 折成 Owner
-Hosihikari.Binding.Endstone.CommandExecutor	方法	适配器环的托管执行器；工厂 Create 收 Action 处理器，trampoline 解参数并回送异常；Dispose 只断处理器与本地引用
+Hosihikari.Binding.Endstone.endstone.CommandExecutor	方法	适配器环的托管执行器；工厂 Create 收 Action 处理器，trampoline 解参数并回送异常；Dispose 只断处理器与本地引用
 Hosihikari.Binding.Endstone.endstone.Event	属性; 方法	借用版、仅回调期间有效；getEventName/isAsynchronous 折成属性；TryAs* 折成 As* 方法（返回可空包装）
 Hosihikari.Binding.Endstone.endstone.PlayerJoinEvent	属性	借用版、仅回调期间有效；getPlayer 经 AsPlayerEvent 折成 Player 属性
 Hosihikari.Binding.Endstone.endstone.PlayerQuitEvent	属性	借用版、仅回调期间有效；getPlayer 经 AsPlayerEvent 折成 Player 属性
