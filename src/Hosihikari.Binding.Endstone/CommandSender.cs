@@ -1,6 +1,7 @@
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using InteropCommandSender = global::Hosihikari.Binding.Endstone.Interop.endstone.CommandSender;
+using InteropPermissible = global::Hosihikari.Binding.Endstone.Interop.endstone.Permissible;
 using InteropVariantText = global::Hosihikari.Binding.Endstone.Interop.Variant_228e24a8;
 
 namespace Hosihikari.Binding.Endstone;
@@ -31,6 +32,30 @@ public sealed class CommandSender : IInteropBridge<InteropCommandSender>
     /// <summary>The sender's name; <c>Server</c> for the console.</summary>
     public string Name => Interop.getName();
 
+    /// <summary>How much the engine trusts the sender.</summary>
+    public PermissionLevel PermissionLevel =>
+        (PermissionLevel)PermissibleView().getPermissionLevel();
+
+    /// <summary>Whether the named permission is explicitly set on the sender.</summary>
+    /// <param name="name">The permission node, e.g. <c>hosihikari.command.example</c>.</param>
+    public bool IsPermissionSet(string name)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        return PermissibleView().isPermissionSet(name);
+    }
+
+    /// <summary>Whether the sender holds the named permission.</summary>
+    /// <param name="name">The permission node, e.g. <c>hosihikari.command.example</c>.</param>
+    /// <remarks>
+    /// An unset node falls back to the engine default: the console and operators pass, an
+    /// ordinary player is refused.
+    /// </remarks>
+    public bool HasPermission(string name)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        return PermissibleView().hasPermission(name);
+    }
+
     /// <summary>The player behind the sender, or <see langword="null"/> for any other origin.</summary>
     /// <param name="scope">The scope that owns the returned identity; defaults to the caller's.</param>
     public Player? AsPlayer(BindingScope? scope = null)
@@ -59,6 +84,12 @@ public sealed class CommandSender : IInteropBridge<InteropCommandSender>
 
     /// <summary>Invalidates this instance. The native sender is untouched.</summary>
     public void Dispose() => _interop = null;
+
+    private InteropPermissible PermissibleView() =>
+        Interop.AsPermissible()
+        ?? throw new InvalidOperationException(
+            "The sender has no permissible view; it is stale or not a valid sender."
+        );
 
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static BindingScope CallerScope() => BindingScope.For(Assembly.GetCallingAssembly());
