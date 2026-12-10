@@ -18,7 +18,7 @@ jobs:
         with:
           repository: HosihikariProjection/BindingAbi
           path: Binding.Abi
-          ref: 5b8d95f480afe4ccab9778a139da8e694564e45f
+          ref: a8777c568e8ce3fa8b81d0dee34356041e05bba4
 
       - name: Endstone Interop
         uses: actions/checkout@v4
