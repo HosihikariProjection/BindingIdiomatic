@@ -70,6 +70,18 @@ public sealed class Command : IDisposable, IInteropBridge<InteropCommand>
     /// <summary>The command name, without the slash.</summary>
     public string Name => Interop.getName();
 
+    /// <summary>The description shown in the command list.</summary>
+    public string Description => Interop.getDescription();
+
+    /// <summary>The usage lines, each with the leading slash.</summary>
+    public string[] Usages => Interop.getUsages();
+
+    /// <summary>The alias names.</summary>
+    public string[] Aliases => Interop.getAliases();
+
+    /// <summary>The permission nodes checked before dispatch.</summary>
+    public string[] Permissions => Interop.getPermissions();
+
     /// <summary>Views this command as the plugin command the map registers.</summary>
     /// <returns>The borrowed plugin command, or <see langword="null"/> when the native object is not one.</returns>
     public PluginCommand? AsPluginCommand()
