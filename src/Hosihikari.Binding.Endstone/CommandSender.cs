@@ -64,6 +64,15 @@ public sealed class CommandSender : IInteropBridge<InteropCommandSender>
         return player is null ? null : Player.From(player, scope ?? CallerScope());
     }
 
+    /// <summary>The actor behind the sender, or <see langword="null"/> for the console.</summary>
+    /// <returns>A fresh borrow for every call; lets an actor origin be told apart from the
+    /// console. Players are also actors.</returns>
+    public Actor? AsActor()
+    {
+        var actor = Interop.TryAsActor();
+        return actor is null ? null : Actor.From(actor);
+    }
+
     /// <summary>Sends a plain chat line back to the sender.</summary>
     /// <param name="message">The line.</param>
     public void SendMessage(string message)
