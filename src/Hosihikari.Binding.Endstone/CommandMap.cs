@@ -41,6 +41,24 @@ public sealed class CommandMap : IInteropBridge<InteropCommandMap>
         return shared is null ? null : Command.FromShared(shared);
     }
 
+    /// <summary>Runs a command line as if <paramref name="sender"/> had typed it.</summary>
+    /// <param name="sender">The origin the command runs as.</param>
+    /// <param name="commandLine">The line, without the leading slash, e.g. <c>example 1 two</c>.</param>
+    /// <returns>Whether the map found the command and ran it.</returns>
+    public bool Dispatch(CommandSender sender, string commandLine)
+    {
+        ArgumentNullException.ThrowIfNull(sender);
+        ArgumentNullException.ThrowIfNull(commandLine);
+        return Interop.dispatch(sender.Interop, commandLine);
+    }
+
+    /// <summary>Removes every command registered on the map.</summary>
+    /// <remarks>
+    /// The engine registers its built-ins again on the next start. Nothing keeps a returned
+    /// <see cref="Command"/> alive past this call.
+    /// </remarks>
+    public void ClearCommands() => Interop.clearCommands();
+
     /// <summary>Registers a command owned by <paramref name="owner"/>.</summary>
     /// <param name="name">The command name, without the slash.</param>
     /// <param name="description">The description shown in the command list.</param>
