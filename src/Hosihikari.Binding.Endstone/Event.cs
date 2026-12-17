@@ -61,6 +61,12 @@ public sealed class Event : IInteropBridge<InteropEvent>
     public BlockPlaceEvent? AsBlockPlace() =>
         Interop.TryAsBlockPlaceEvent() is { } value ? BlockPlaceEvent.From(value, _scope) : null;
 
+    /// <summary>The event as a player-interact event, or <see langword="null"/> for another type.</summary>
+    public PlayerInteractEvent? AsPlayerInteract() =>
+        Interop.TryAsPlayerInteractEvent() is { } value
+            ? PlayerInteractEvent.From(value, _scope)
+            : null;
+
     /// <summary>Invalidates this instance. The native event is untouched.</summary>
     public void Dispose() => _interop = null;
 }
