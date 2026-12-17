@@ -9,5 +9,6 @@
 
   <ItemGroup>
     <ProjectReference Include="../../src/Hosihikari.Binding/Hosihikari.Binding.csproj" />
+    <ProjectReference Include="../../src/Hosihikari.Binding.Endstone/Hosihikari.Binding.Endstone.csproj" />
   </ItemGroup>
 </Project>
