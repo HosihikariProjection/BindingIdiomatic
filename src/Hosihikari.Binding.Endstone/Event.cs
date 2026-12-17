@@ -49,6 +49,18 @@ public sealed class Event : IInteropBridge<InteropEvent>
     public PlayerChatEvent? AsPlayerChat() =>
         Interop.TryAsPlayerChatEvent() is { } value ? PlayerChatEvent.From(value, _scope) : null;
 
+    /// <summary>The event as a block event, or <see langword="null"/> for another type.</summary>
+    public BlockEvent? AsBlockEvent() =>
+        Interop.TryAsBlockEvent() is { } value ? BlockEvent.From(value, _scope) : null;
+
+    /// <summary>The event as a block-break event, or <see langword="null"/> for another type.</summary>
+    public BlockBreakEvent? AsBlockBreak() =>
+        Interop.TryAsBlockBreakEvent() is { } value ? BlockBreakEvent.From(value, _scope) : null;
+
+    /// <summary>The event as a block-place event, or <see langword="null"/> for another type.</summary>
+    public BlockPlaceEvent? AsBlockPlace() =>
+        Interop.TryAsBlockPlaceEvent() is { } value ? BlockPlaceEvent.From(value, _scope) : null;
+
     /// <summary>Invalidates this instance. The native event is untouched.</summary>
     public void Dispose() => _interop = null;
 }

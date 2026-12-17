@@ -65,6 +65,7 @@ jobs:
         run: >
           dotnet run --project tests/Hosihikari.Binding.Tests/Hosihikari.Binding.Tests.csproj -c Release
           -p:AbiProjectPath=${{ github.workspace }}/Binding.Abi/src/Hosihikari.Binding.Abi/Hosihikari.Binding.Abi.csproj
+          -p:EndstoneInteropProjectPath=${{ github.workspace }}/Binding.Endstone/src/Hosihikari.Binding.Endstone.Interop/Hosihikari.Binding.Endstone.Interop.csproj
 
       - name: Versions match the Interop pair
         run: python3 scripts/check_versions.py . ${{ github.workspace }}

@@ -1,5 +1,12 @@
 using System.Collections.Concurrent;
 using Hosihikari.Binding;
+using Hosihikari.Binding.Endstone;
+using InteropBlock = Hosihikari.Binding.Endstone.Interop.endstone.Block;
+using InteropBlockBreakEvent = Hosihikari.Binding.Endstone.Interop.endstone.BlockBreakEvent;
+using InteropBlockData = Hosihikari.Binding.Endstone.Interop.endstone.BlockData;
+using InteropBlockEvent = Hosihikari.Binding.Endstone.Interop.endstone.BlockEvent;
+using InteropBlockPlaceEvent = Hosihikari.Binding.Endstone.Interop.endstone.BlockPlaceEvent;
+using InteropBlockState = Hosihikari.Binding.Endstone.Interop.endstone.BlockState;
 
 var failures = 0;
 
@@ -139,6 +146,101 @@ using (var server = new FakeServer(contextErrors.Add))
         SpinWait.SpinUntil(() => contextErrors.Count == 1, 2000)
             && contextErrors[0] is InvalidOperationException
     );
+}
+
+// Endstone block wrappers: borrowed wrappers expose handles, invalidate idempotently and keep
+// their disposal contract without touching the native table.
+using (var blockScope = new BindingScope())
+{
+    var block = Block.From(InteropBlock.Borrow(0x100));
+    Check("block implements IDisposable", block is IDisposable);
+    Check("block bridges the handle", block.Handle == 0x100);
+    block.Dispose();
+    Check("block dispose clears the handle", block.Handle == 0);
+    Check(
+        "block Interop throws after dispose",
+        Throws<ObjectDisposedException>(() =>
+        {
+            _ = block.Interop;
+        })
+    );
+    block.Dispose();
+    Check("block dispose is idempotent", true);
+    Check("block rejects null interop", Throws<ArgumentNullException>(() => Block.From(null!)));
+
+    var state = BlockState.From(InteropBlockState.Borrow(0x101));
+    Check("block state implements IDisposable", state is IDisposable);
+    Check("block state bridges the handle", state.Handle == 0x101);
+    state.Dispose();
+    Check("block state dispose clears the handle", state.Handle == 0);
+    Check(
+        "block state Interop throws after dispose",
+        Throws<ObjectDisposedException>(() =>
+        {
+            _ = state.Interop;
+        })
+    );
+    Check(
+        "block state rejects null interop",
+        Throws<ArgumentNullException>(() => BlockState.From(null!))
+    );
+
+    var data = BlockData.From(InteropBlockData.Borrow(0x102));
+    Check("block data implements IDisposable", data is IDisposable);
+    Check("block data bridges the handle", data.Handle == 0x102);
+    data.Dispose();
+    Check("block data dispose clears the handle", data.Handle == 0);
+    Check(
+        "block data Interop throws after dispose",
+        Throws<ObjectDisposedException>(() =>
+        {
+            _ = data.Interop;
+        })
+    );
+    Check("block data rejects null interop", Throws<ArgumentNullException>(() => BlockData.From(null!)));
+
+    var blockEvent = BlockEvent.From(InteropBlockEvent.Borrow(0x103), blockScope);
+    Check(
+        "block event is borrowed only",
+        !typeof(BlockEvent).GetInterfaces().Contains(typeof(IDisposable))
+    );
+    Check("block event bridges the handle", blockEvent.Handle == 0x103);
+    blockEvent.Dispose();
+    Check("block event dispose clears the handle", blockEvent.Handle == 0);
+    var disposedScope = new BindingScope();
+    disposedScope.Dispose();
+    Check(
+        "block event rejects a disposed scope",
+        Throws<InvalidOperationException>(() =>
+            BlockEvent.From(InteropBlockEvent.Borrow(0x104), disposedScope)
+        )
+    );
+    Check(
+        "block break event rejects null interop",
+        Throws<ArgumentNullException>(() => BlockBreakEvent.From(null!, blockScope))
+    );
+    Check(
+        "block place event rejects null interop",
+        Throws<ArgumentNullException>(() => BlockPlaceEvent.From(null!, blockScope))
+    );
+
+    var breakEvent = BlockBreakEvent.From(InteropBlockBreakEvent.Borrow(0x105), blockScope);
+    Check(
+        "block break event is borrowed only",
+        !typeof(BlockBreakEvent).GetInterfaces().Contains(typeof(IDisposable))
+    );
+    Check("block break event bridges the handle", breakEvent.Handle == 0x105);
+    breakEvent.Dispose();
+    Check("block break event dispose clears the handle", breakEvent.Handle == 0);
+
+    var placeEvent = BlockPlaceEvent.From(InteropBlockPlaceEvent.Borrow(0x106), blockScope);
+    Check(
+        "block place event is borrowed only",
+        !typeof(BlockPlaceEvent).GetInterfaces().Contains(typeof(IDisposable))
+    );
+    Check("block place event bridges the handle", placeEvent.Handle == 0x106);
+    placeEvent.Dispose();
+    Check("block place event dispose clears the handle", placeEvent.Handle == 0);
 }
 
 Console.WriteLine(failures == 0 ? "OK" : $"{failures} failure(s)");
