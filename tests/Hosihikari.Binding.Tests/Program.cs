@@ -6,6 +6,7 @@ using InteropBlockBreakEvent = Hosihikari.Binding.Endstone.Interop.endstone.Bloc
 using InteropBlockData = Hosihikari.Binding.Endstone.Interop.endstone.BlockData;
 using InteropBlockEvent = Hosihikari.Binding.Endstone.Interop.endstone.BlockEvent;
 using InteropBlockPlaceEvent = Hosihikari.Binding.Endstone.Interop.endstone.BlockPlaceEvent;
+using InteropPlayerInteractEvent = Hosihikari.Binding.Endstone.Interop.endstone.PlayerInteractEvent;
 using InteropBlockState = Hosihikari.Binding.Endstone.Interop.endstone.BlockState;
 
 var failures = 0;
@@ -223,6 +224,10 @@ using (var blockScope = new BindingScope())
         "block place event rejects null interop",
         Throws<ArgumentNullException>(() => BlockPlaceEvent.From(null!, blockScope))
     );
+    Check(
+        "player interact event rejects null interop",
+        Throws<ArgumentNullException>(() => PlayerInteractEvent.From(null!, blockScope))
+    );
 
     var breakEvent = BlockBreakEvent.From(InteropBlockBreakEvent.Borrow(0x105), blockScope);
     Check(
@@ -241,6 +246,31 @@ using (var blockScope = new BindingScope())
     Check("block place event bridges the handle", placeEvent.Handle == 0x106);
     placeEvent.Dispose();
     Check("block place event dispose clears the handle", placeEvent.Handle == 0);
+
+    var interactEvent = PlayerInteractEvent.From(
+        InteropPlayerInteractEvent.Borrow(0x107),
+        blockScope
+    );
+    Check(
+        "player interact event is borrowed only",
+        !typeof(PlayerInteractEvent).GetInterfaces().Contains(typeof(IDisposable))
+    );
+    Check("player interact event bridges the handle", interactEvent.Handle == 0x107);
+    interactEvent.Dispose();
+    Check("player interact event dispose clears the handle", interactEvent.Handle == 0);
+    Check(
+        "player interact event Interop throws after dispose",
+        Throws<ObjectDisposedException>(() =>
+        {
+            _ = interactEvent.Interop;
+        })
+    );
+    Check(
+        "player interact event rejects a disposed scope",
+        Throws<InvalidOperationException>(() =>
+            PlayerInteractEvent.From(InteropPlayerInteractEvent.Borrow(0x108), disposedScope)
+        )
+    );
 }
 
 Console.WriteLine(failures == 0 ? "OK" : $"{failures} failure(s)");
