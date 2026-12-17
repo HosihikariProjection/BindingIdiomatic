@@ -1,3 +1,5 @@
+using InteropVariantText = global::Hosihikari.Binding.Endstone.Interop.Variant_228e24a8;
+
 namespace Hosihikari.Binding.Endstone;
 
 /// <summary>A player connected to the server.</summary>
@@ -138,6 +140,18 @@ public sealed class Player : IInteropBridge<InteropPlayer>
 
     /// <summary>Sends a map to the player.</summary>
     public void SendMap(MapView map) => Interop.sendMap(map);
+
+    /// <summary>Sends a plain chat line to the player.</summary>
+    /// <param name="message">The line.</param>
+    public void SendMessage(string message)
+    {
+        ArgumentNullException.ThrowIfNull(message);
+        var sender =
+            Interop.AsCommandSender()
+            ?? throw new InvalidOperationException("The player has no command-sender view.");
+        using var text = InteropVariantText.CreateString(message);
+        sender.sendMessage(text);
+    }
 
     /// <summary>Sends a raw packet to the player.</summary>
     public void SendPacket(int packetId, string payload) =>
