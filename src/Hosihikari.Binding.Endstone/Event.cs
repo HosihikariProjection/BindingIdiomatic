@@ -49,6 +49,12 @@ public sealed class Event : IInteropBridge<InteropEvent>
     public PlayerChatEvent? AsPlayerChat() =>
         Interop.TryAsPlayerChatEvent() is { } value ? PlayerChatEvent.From(value, _scope) : null;
 
+    /// <summary>The event as a player-command event, or <see langword="null"/> for another type.</summary>
+    public PlayerCommandEvent? AsPlayerCommand() =>
+        Interop.TryAsPlayerCommandEvent() is { } value
+            ? PlayerCommandEvent.From(value, _scope)
+            : null;
+
     /// <summary>The event as a block event, or <see langword="null"/> for another type.</summary>
     public BlockEvent? AsBlockEvent() =>
         Interop.TryAsBlockEvent() is { } value ? BlockEvent.From(value, _scope) : null;
