@@ -6,6 +6,7 @@ using InteropBlockBreakEvent = Hosihikari.Binding.Endstone.Interop.endstone.Bloc
 using InteropBlockData = Hosihikari.Binding.Endstone.Interop.endstone.BlockData;
 using InteropBlockEvent = Hosihikari.Binding.Endstone.Interop.endstone.BlockEvent;
 using InteropBlockPlaceEvent = Hosihikari.Binding.Endstone.Interop.endstone.BlockPlaceEvent;
+using InteropPlayerCommandEvent = Hosihikari.Binding.Endstone.Interop.endstone.PlayerCommandEvent;
 using InteropPlayerInteractEvent = Hosihikari.Binding.Endstone.Interop.endstone.PlayerInteractEvent;
 using InteropBlockState = Hosihikari.Binding.Endstone.Interop.endstone.BlockState;
 using InteropPlayer = Hosihikari.Binding.Endstone.Interop.endstone.Player;
@@ -270,6 +271,35 @@ using (var blockScope = new BindingScope())
         "player interact event rejects a disposed scope",
         Throws<InvalidOperationException>(() =>
             PlayerInteractEvent.From(InteropPlayerInteractEvent.Borrow(0x108), disposedScope)
+        )
+    );
+    Check(
+        "player command event rejects null interop",
+        Throws<ArgumentNullException>(() => PlayerCommandEvent.From(null!, blockScope))
+    );
+
+    var commandEvent = PlayerCommandEvent.From(
+        InteropPlayerCommandEvent.Borrow(0x10A),
+        blockScope
+    );
+    Check(
+        "player command event is borrowed only",
+        !typeof(PlayerCommandEvent).GetInterfaces().Contains(typeof(IDisposable))
+    );
+    Check("player command event bridges the handle", commandEvent.Handle == 0x10A);
+    commandEvent.Dispose();
+    Check("player command event dispose clears the handle", commandEvent.Handle == 0);
+    Check(
+        "player command event Interop throws after dispose",
+        Throws<ObjectDisposedException>(() =>
+        {
+            _ = commandEvent.Interop;
+        })
+    );
+    Check(
+        "player command event rejects a disposed scope",
+        Throws<InvalidOperationException>(() =>
+            PlayerCommandEvent.From(InteropPlayerCommandEvent.Borrow(0x10B), disposedScope)
         )
     );
 }

@@ -11,10 +11,11 @@ Hosihikari.Binding.Endstone.endstone.CommandSender	属性; 方法	借用版、�
 Hosihikari.Binding.Endstone.endstone.Command	属性; 方法	拥有版，Create 出拥有实例，查找得到时持共享引用；getName 折成 Name；getDescription/getUsages/getAliases/getPermissions 折成同名只读属性（自省，数组为拷贝）；asPluginCommand 折成 AsPluginCommand
 Hosihikari.Binding.Endstone.endstone.PluginCommand	属性; 方法	拥有版，Create 拷贝定义；setExecutor 保留方法；Adopt 交出原生指针换成共享 Command；getPlugin 折成 Owner
 Hosihikari.Binding.Endstone.endstone.CommandExecutor	方法	适配器环的托管执行器；工厂 Create 收 Action 处理器，trampoline 解参数并回送异常；Dispose 只断处理器与本地引用
-Hosihikari.Binding.Endstone.endstone.Event	属性; 方法	借用版、仅回调期间有效；getEventName/isAsynchronous 折成属性；TryAs* 折成 As* 方法（返回可空包装，含 AsBlockEvent/AsBlockBreak/AsBlockPlace/AsPlayerInteract）
+Hosihikari.Binding.Endstone.endstone.Event	属性; 方法	借用版、仅回调期间有效；getEventName/isAsynchronous 折成属性；TryAs* 折成 As* 方法（返回可空包装，含 AsBlockEvent/AsBlockBreak/AsBlockPlace/AsPlayerInteract/AsPlayerCommand）
 Hosihikari.Binding.Endstone.endstone.PlayerJoinEvent	属性	借用版、仅回调期间有效；getPlayer 经 AsPlayerEvent 折成 Player 属性
 Hosihikari.Binding.Endstone.endstone.PlayerQuitEvent	属性	借用版、仅回调期间有效；getPlayer 经 AsPlayerEvent 折成 Player 属性
 Hosihikari.Binding.Endstone.endstone.PlayerChatEvent	属性; 方法	借用版、仅回调期间有效；Message 可写回原生；Cancel/IsCancelled 经 ICancellable
+Hosihikari.Binding.Endstone.endstone.PlayerCommandEvent	属性; 方法	借用版、仅回调期间有效；getPlayer 经 AsPlayerEvent 折成 Player 属性；getCommand/setCommand 折成可读写 Command；Cancel/IsCancelled 经 ICancellable
 Hosihikari.Binding.Endstone.endstone.Block	属性; 方法	混合拥有权（事件 getBlock 借用，clone/getRelative/BlockState.getBlock 拥有）；单个类型实现 IDisposable，借用 Dispose 只失效、拥有 Dispose 销毁原生；get* 与 captureState/clone 折成属性/方法，返回的新 Block/BlockState/BlockData 由调用方拥有；setData/setType 保留方法；Dimension 暂留 Interop 类型
 Hosihikari.Binding.Endstone.endstone.BlockState	属性; 方法	混合拥有权（事件 getBlockPlacedState 借用，Block.captureState 拥有）；get* 折成属性（Block/Data 返回需要释放的拥有包装）；setData/setType/update 保留方法；Dimension 暂留 Interop 类型
 Hosihikari.Binding.Endstone.endstone.BlockData	属性	拥有版；get* 折成属性，BlockStates 为按键排序的只读快照并释放每个 Variant；Dispose 销毁原生
