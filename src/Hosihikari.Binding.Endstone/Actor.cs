@@ -59,6 +59,10 @@ public sealed class Actor : IInteropBridge<InteropActor>
         return player is null ? null : Player.From(player, scope ?? CallerScope());
     }
 
+    /// <summary>The mob behind this actor, or <see langword="null"/> for an actor without health.</summary>
+    /// <returns>A fresh mob borrow over the same native target.</returns>
+    public Mob? AsMob() => Interop.asMob() is { } mob ? Mob.From(mob) : null;
+
     /// <summary>Invalidates this instance. The native actor is untouched.</summary>
     public void Dispose() => _interop = null;
 
