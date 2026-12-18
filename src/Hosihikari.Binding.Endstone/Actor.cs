@@ -40,6 +40,17 @@ public sealed class Actor : IInteropBridge<InteropActor>
     /// <summary>The actor's runtime id.</summary>
     public ulong RuntimeId => Interop.getRuntimeId();
 
+    /// <summary>The actor's type identifier, for example <c>minecraft:zombie</c>.</summary>
+    public string Type => Interop.getType();
+
+    /// <summary>The dimension containing the actor.</summary>
+    /// <remarks>Borrowed from the native actor; the <c>Dimension</c> remains the Interop wrapper.</remarks>
+    public Dimension? Dimension => Interop.getDimension();
+
+    /// <summary>The actor's location.</summary>
+    /// <remarks>The returned wrapper is owned by the caller and must be disposed.</remarks>
+    public Location? Location => Interop.getLocation();
+
     /// <summary>The player behind this actor, or <see langword="null"/> for a non-player actor.</summary>
     /// <param name="scope">The scope that owns the returned identity; defaults to the caller's.</param>
     public Player? AsPlayer(BindingScope? scope = null)

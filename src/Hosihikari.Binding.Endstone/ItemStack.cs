@@ -35,6 +35,27 @@ public sealed class ItemStack : IInteropBridge<InteropItemStack>
     /// <summary>The stack's item type.</summary>
     public ItemType Type => Interop.getType();
 
+    /// <summary>The stack's item identifier, for example <c>minecraft:stone</c>.</summary>
+    public string TypeId => ReadTypeId(Interop);
+
+    internal static string ReadTypeId(InteropItemStack interop)
+    {
+        var id = interop.getType()?.AsType()?.getId();
+        if (id is null)
+        {
+            return string.Empty;
+        }
+
+        try
+        {
+            return $"{id.getNamespace()}:{id.getKey()}";
+        }
+        finally
+        {
+            id.Dispose();
+        }
+    }
+
     /// <summary>The maximum stack size for this item.</summary>
     public int MaxStackSize => Interop.getMaxStackSize();
 

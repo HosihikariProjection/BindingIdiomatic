@@ -27,6 +27,13 @@ public sealed class OwnedItemStack : IDisposable, IInteropBridge<InteropItemStac
         );
     }
 
+    /// <summary>Adopts an Interop wrapper that already owns its native stack.</summary>
+    internal static OwnedItemStack Adopt(InteropItemStack interop)
+    {
+        ArgumentNullException.ThrowIfNull(interop);
+        return new OwnedItemStack(interop);
+    }
+
     private static InteropItemStack Require(InteropItemStack? created, string what) =>
         created
         ?? throw new InvalidOperationException(
@@ -64,6 +71,9 @@ public sealed class OwnedItemStack : IDisposable, IInteropBridge<InteropItemStac
 
     /// <summary>The stack's item type.</summary>
     public ItemType Type => Interop.getType();
+
+    /// <summary>The stack's item identifier, for example <c>minecraft:stone</c>.</summary>
+    public string TypeId => ItemStack.ReadTypeId(Interop);
 
     /// <summary>Replaces the stack's item type.</summary>
     public void SetType(Identifier_endstone__ItemType_ type) => Interop.setType(type);
