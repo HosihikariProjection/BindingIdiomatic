@@ -73,6 +73,26 @@ public sealed class Event : IInteropBridge<InteropEvent>
             ? PlayerInteractEvent.From(value, _scope)
             : null;
 
+    /// <summary>The event as an actor-death event, or <see langword="null"/> for another type.</summary>
+    public ActorDeathEvent? AsActorDeath() =>
+        Interop.TryAsActorDeathEvent() is { } value ? ActorDeathEvent.From(value, _scope) : null;
+
+    /// <summary>The event as a player-death event, or <see langword="null"/> for another type.</summary>
+    public PlayerDeathEvent? AsPlayerDeath() =>
+        Interop.TryAsPlayerDeathEvent() is { } value ? PlayerDeathEvent.From(value, _scope) : null;
+
+    /// <summary>The event as a player-drop-item event, or <see langword="null"/> for another type.</summary>
+    public PlayerDropItemEvent? AsPlayerDropItem() =>
+        Interop.TryAsPlayerDropItemEvent() is { } value
+            ? PlayerDropItemEvent.From(value, _scope)
+            : null;
+
+    /// <summary>The event as a player-pickup-item event, or <see langword="null"/> for another type.</summary>
+    public PlayerPickupItemEvent? AsPlayerPickupItem() =>
+        Interop.TryAsPlayerPickupItemEvent() is { } value
+            ? PlayerPickupItemEvent.From(value, _scope)
+            : null;
+
     /// <summary>Invalidates this instance. The native event is untouched.</summary>
     public void Dispose() => _interop = null;
 }

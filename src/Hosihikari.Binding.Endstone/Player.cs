@@ -64,6 +64,10 @@ public sealed class Player : IInteropBridge<InteropPlayer>
     /// <summary>The player's current ping in milliseconds.</summary>
     public long Ping => Interop.getPing();
 
+    /// <summary>The actor behind this player.</summary>
+    /// <returns>A fresh actor borrow over the same native target.</returns>
+    public Actor? AsActor() => Interop.AsActor() is { } actor ? Actor.From(actor) : null;
+
     /// <summary>The player's experience level.</summary>
     public int ExperienceLevel => Interop.getExpLevel();
 

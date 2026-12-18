@@ -1,13 +1,18 @@
 using System.Collections.Concurrent;
 using Hosihikari.Binding;
 using Hosihikari.Binding.Endstone;
+using InteropActorDeathEvent = Hosihikari.Binding.Endstone.Interop.endstone.ActorDeathEvent;
 using InteropBlock = Hosihikari.Binding.Endstone.Interop.endstone.Block;
 using InteropBlockBreakEvent = Hosihikari.Binding.Endstone.Interop.endstone.BlockBreakEvent;
 using InteropBlockData = Hosihikari.Binding.Endstone.Interop.endstone.BlockData;
 using InteropBlockEvent = Hosihikari.Binding.Endstone.Interop.endstone.BlockEvent;
 using InteropBlockPlaceEvent = Hosihikari.Binding.Endstone.Interop.endstone.BlockPlaceEvent;
+using InteropDamageSource = Hosihikari.Binding.Endstone.Interop.endstone.DamageSource;
 using InteropPlayerCommandEvent = Hosihikari.Binding.Endstone.Interop.endstone.PlayerCommandEvent;
+using InteropPlayerDeathEvent = Hosihikari.Binding.Endstone.Interop.endstone.PlayerDeathEvent;
+using InteropPlayerDropItemEvent = Hosihikari.Binding.Endstone.Interop.endstone.PlayerDropItemEvent;
 using InteropPlayerInteractEvent = Hosihikari.Binding.Endstone.Interop.endstone.PlayerInteractEvent;
+using InteropPlayerPickupItemEvent = Hosihikari.Binding.Endstone.Interop.endstone.PlayerPickupItemEvent;
 using InteropBlockState = Hosihikari.Binding.Endstone.Interop.endstone.BlockState;
 using InteropPlayer = Hosihikari.Binding.Endstone.Interop.endstone.Player;
 
@@ -300,6 +305,145 @@ using (var blockScope = new BindingScope())
         "player command event rejects a disposed scope",
         Throws<InvalidOperationException>(() =>
             PlayerCommandEvent.From(InteropPlayerCommandEvent.Borrow(0x10B), disposedScope)
+        )
+    );
+
+    Check(
+        "damage source rejects null interop",
+        Throws<ArgumentNullException>(() => DamageSource.From(null!))
+    );
+    var damageSource = DamageSource.From(InteropDamageSource.Borrow(0x10C));
+    Check(
+        "damage source is borrowed only",
+        !typeof(DamageSource).GetInterfaces().Contains(typeof(IDisposable))
+    );
+    Check("damage source bridges the handle", damageSource.Handle == 0x10C);
+    damageSource.Dispose();
+    Check("damage source dispose clears the handle", damageSource.Handle == 0);
+    Check(
+        "damage source Interop throws after dispose",
+        Throws<ObjectDisposedException>(() =>
+        {
+            _ = damageSource.Interop;
+        })
+    );
+
+    Check(
+        "actor death event rejects null interop",
+        Throws<ArgumentNullException>(() => ActorDeathEvent.From(null!, blockScope))
+    );
+    var actorDeath = ActorDeathEvent.From(
+        InteropActorDeathEvent.Borrow(0x10D),
+        blockScope
+    );
+    Check(
+        "actor death event is borrowed only",
+        !typeof(ActorDeathEvent).GetInterfaces().Contains(typeof(IDisposable))
+    );
+    Check("actor death event bridges the handle", actorDeath.Handle == 0x10D);
+    actorDeath.Dispose();
+    Check("actor death event dispose clears the handle", actorDeath.Handle == 0);
+    Check(
+        "actor death event Interop throws after dispose",
+        Throws<ObjectDisposedException>(() =>
+        {
+            _ = actorDeath.Interop;
+        })
+    );
+    Check(
+        "actor death event rejects a disposed scope",
+        Throws<InvalidOperationException>(() =>
+            ActorDeathEvent.From(InteropActorDeathEvent.Borrow(0x10E), disposedScope)
+        )
+    );
+
+    Check(
+        "player death event rejects null interop",
+        Throws<ArgumentNullException>(() => PlayerDeathEvent.From(null!, blockScope))
+    );
+    var playerDeath = PlayerDeathEvent.From(
+        InteropPlayerDeathEvent.Borrow(0x10F),
+        blockScope
+    );
+    Check(
+        "player death event is borrowed only",
+        !typeof(PlayerDeathEvent).GetInterfaces().Contains(typeof(IDisposable))
+    );
+    Check("player death event bridges the handle", playerDeath.Handle == 0x10F);
+    playerDeath.Dispose();
+    Check("player death event dispose clears the handle", playerDeath.Handle == 0);
+    Check(
+        "player death event Interop throws after dispose",
+        Throws<ObjectDisposedException>(() =>
+        {
+            _ = playerDeath.Interop;
+        })
+    );
+    Check(
+        "player death event rejects a disposed scope",
+        Throws<InvalidOperationException>(() =>
+            PlayerDeathEvent.From(InteropPlayerDeathEvent.Borrow(0x110), disposedScope)
+        )
+    );
+
+    Check(
+        "player drop item event rejects null interop",
+        Throws<ArgumentNullException>(() => PlayerDropItemEvent.From(null!, blockScope))
+    );
+    var dropItem = PlayerDropItemEvent.From(
+        InteropPlayerDropItemEvent.Borrow(0x111),
+        blockScope
+    );
+    Check(
+        "player drop item event is borrowed only",
+        !typeof(PlayerDropItemEvent).GetInterfaces().Contains(typeof(IDisposable))
+    );
+    Check("player drop item event bridges the handle", dropItem.Handle == 0x111);
+    dropItem.Dispose();
+    Check("player drop item event dispose clears the handle", dropItem.Handle == 0);
+    Check(
+        "player drop item event Interop throws after dispose",
+        Throws<ObjectDisposedException>(() =>
+        {
+            _ = dropItem.Interop;
+        })
+    );
+    Check(
+        "player drop item event rejects a disposed scope",
+        Throws<InvalidOperationException>(() =>
+            PlayerDropItemEvent.From(InteropPlayerDropItemEvent.Borrow(0x112), disposedScope)
+        )
+    );
+
+    Check(
+        "player pickup item event rejects null interop",
+        Throws<ArgumentNullException>(() => PlayerPickupItemEvent.From(null!, blockScope))
+    );
+    var pickupItem = PlayerPickupItemEvent.From(
+        InteropPlayerPickupItemEvent.Borrow(0x113),
+        blockScope
+    );
+    Check(
+        "player pickup item event is borrowed only",
+        !typeof(PlayerPickupItemEvent).GetInterfaces().Contains(typeof(IDisposable))
+    );
+    Check("player pickup item event bridges the handle", pickupItem.Handle == 0x113);
+    pickupItem.Dispose();
+    Check("player pickup item event dispose clears the handle", pickupItem.Handle == 0);
+    Check(
+        "player pickup item event Interop throws after dispose",
+        Throws<ObjectDisposedException>(() =>
+        {
+            _ = pickupItem.Interop;
+        })
+    );
+    Check(
+        "player pickup item event rejects a disposed scope",
+        Throws<InvalidOperationException>(() =>
+            PlayerPickupItemEvent.From(
+                InteropPlayerPickupItemEvent.Borrow(0x114),
+                disposedScope
+            )
         )
     );
 }
