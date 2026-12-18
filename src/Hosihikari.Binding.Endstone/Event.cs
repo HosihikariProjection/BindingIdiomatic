@@ -77,6 +77,14 @@ public sealed class Event : IInteropBridge<InteropEvent>
     public ActorDeathEvent? AsActorDeath() =>
         Interop.TryAsActorDeathEvent() is { } value ? ActorDeathEvent.From(value, _scope) : null;
 
+    /// <summary>The event as an actor-damage event, or <see langword="null"/> for another type.</summary>
+    public ActorDamageEvent? AsActorDamage() =>
+        Interop.TryAsActorDamageEvent() is { } value ? ActorDamageEvent.From(value, _scope) : null;
+
+    /// <summary>The event as an actor-remove event, or <see langword="null"/> for another type.</summary>
+    public ActorRemoveEvent? AsActorRemove() =>
+        Interop.TryAsActorRemoveEvent() is { } value ? ActorRemoveEvent.From(value, _scope) : null;
+
     /// <summary>The event as a player-death event, or <see langword="null"/> for another type.</summary>
     public PlayerDeathEvent? AsPlayerDeath() =>
         Interop.TryAsPlayerDeathEvent() is { } value ? PlayerDeathEvent.From(value, _scope) : null;

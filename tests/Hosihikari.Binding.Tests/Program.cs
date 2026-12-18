@@ -1,7 +1,10 @@
 using System.Collections.Concurrent;
 using Hosihikari.Binding;
 using Hosihikari.Binding.Endstone;
+using InteropActorDamageEvent = Hosihikari.Binding.Endstone.Interop.endstone.ActorDamageEvent;
 using InteropActorDeathEvent = Hosihikari.Binding.Endstone.Interop.endstone.ActorDeathEvent;
+using InteropActorRemoveEvent = Hosihikari.Binding.Endstone.Interop.endstone.ActorRemoveEvent;
+using InteropMob = Hosihikari.Binding.Endstone.Interop.endstone.Mob;
 using InteropBlock = Hosihikari.Binding.Endstone.Interop.endstone.Block;
 using InteropBlockBreakEvent = Hosihikari.Binding.Endstone.Interop.endstone.BlockBreakEvent;
 using InteropBlockData = Hosihikari.Binding.Endstone.Interop.endstone.BlockData;
@@ -444,6 +447,84 @@ using (var blockScope = new BindingScope())
                 InteropPlayerPickupItemEvent.Borrow(0x114),
                 disposedScope
             )
+        )
+    );
+
+    Check(
+        "mob rejects null interop",
+        Throws<ArgumentNullException>(() => Mob.From(null!))
+    );
+    var mob = Mob.From(InteropMob.Borrow(0x115));
+    Check(
+        "mob is borrowed only",
+        !typeof(Mob).GetInterfaces().Contains(typeof(IDisposable))
+    );
+    Check("mob bridges the handle", mob.Handle == 0x115);
+    mob.Dispose();
+    Check("mob dispose clears the handle", mob.Handle == 0);
+    Check(
+        "mob Interop throws after dispose",
+        Throws<ObjectDisposedException>(() =>
+        {
+            _ = mob.Interop;
+        })
+    );
+
+    Check(
+        "actor damage event rejects null interop",
+        Throws<ArgumentNullException>(() => ActorDamageEvent.From(null!, blockScope))
+    );
+    var actorDamage = ActorDamageEvent.From(
+        InteropActorDamageEvent.Borrow(0x116),
+        blockScope
+    );
+    Check(
+        "actor damage event is borrowed only",
+        !typeof(ActorDamageEvent).GetInterfaces().Contains(typeof(IDisposable))
+    );
+    Check("actor damage event bridges the handle", actorDamage.Handle == 0x116);
+    actorDamage.Dispose();
+    Check("actor damage event dispose clears the handle", actorDamage.Handle == 0);
+    Check(
+        "actor damage event Interop throws after dispose",
+        Throws<ObjectDisposedException>(() =>
+        {
+            _ = actorDamage.Interop;
+        })
+    );
+    Check(
+        "actor damage event rejects a disposed scope",
+        Throws<InvalidOperationException>(() =>
+            ActorDamageEvent.From(InteropActorDamageEvent.Borrow(0x117), disposedScope)
+        )
+    );
+
+    Check(
+        "actor remove event rejects null interop",
+        Throws<ArgumentNullException>(() => ActorRemoveEvent.From(null!, blockScope))
+    );
+    var actorRemove = ActorRemoveEvent.From(
+        InteropActorRemoveEvent.Borrow(0x118),
+        blockScope
+    );
+    Check(
+        "actor remove event is borrowed only",
+        !typeof(ActorRemoveEvent).GetInterfaces().Contains(typeof(IDisposable))
+    );
+    Check("actor remove event bridges the handle", actorRemove.Handle == 0x118);
+    actorRemove.Dispose();
+    Check("actor remove event dispose clears the handle", actorRemove.Handle == 0);
+    Check(
+        "actor remove event Interop throws after dispose",
+        Throws<ObjectDisposedException>(() =>
+        {
+            _ = actorRemove.Interop;
+        })
+    );
+    Check(
+        "actor remove event rejects a disposed scope",
+        Throws<InvalidOperationException>(() =>
+            ActorRemoveEvent.From(InteropActorRemoveEvent.Borrow(0x119), disposedScope)
         )
     );
 }
