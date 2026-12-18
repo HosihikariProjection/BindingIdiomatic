@@ -8,6 +8,7 @@ using InteropBlockEvent = Hosihikari.Binding.Endstone.Interop.endstone.BlockEven
 using InteropBlockPlaceEvent = Hosihikari.Binding.Endstone.Interop.endstone.BlockPlaceEvent;
 using InteropPlayerInteractEvent = Hosihikari.Binding.Endstone.Interop.endstone.PlayerInteractEvent;
 using InteropBlockState = Hosihikari.Binding.Endstone.Interop.endstone.BlockState;
+using InteropPlayer = Hosihikari.Binding.Endstone.Interop.endstone.Player;
 
 var failures = 0;
 
@@ -270,6 +271,22 @@ using (var blockScope = new BindingScope())
         Throws<InvalidOperationException>(() =>
             PlayerInteractEvent.From(InteropPlayerInteractEvent.Borrow(0x108), disposedScope)
         )
+    );
+}
+
+// Endstone player messaging: the wrapper validates its argument and invalidates with the player
+// before touching the native table.
+using (var messageScope = new BindingScope { Identities = new IdentityRegistry() })
+{
+    var player = Player.From(InteropPlayer.Borrow(0x109), messageScope);
+    Check(
+        "player send message rejects a null line",
+        Throws<ArgumentNullException>(() => player.SendMessage(null!))
+    );
+    player.Dispose();
+    Check(
+        "player send message refuses an invalidated player",
+        Throws<ObjectDisposedException>(() => player.SendMessage("hello"))
     );
 }
 
