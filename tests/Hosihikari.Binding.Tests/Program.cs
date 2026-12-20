@@ -4,20 +4,20 @@ using Hosihikari.Binding.Endstone;
 using InteropActorDamageEvent = Hosihikari.Binding.Endstone.Interop.endstone.ActorDamageEvent;
 using InteropActorDeathEvent = Hosihikari.Binding.Endstone.Interop.endstone.ActorDeathEvent;
 using InteropActorRemoveEvent = Hosihikari.Binding.Endstone.Interop.endstone.ActorRemoveEvent;
-using InteropMob = Hosihikari.Binding.Endstone.Interop.endstone.Mob;
 using InteropBlock = Hosihikari.Binding.Endstone.Interop.endstone.Block;
 using InteropBlockBreakEvent = Hosihikari.Binding.Endstone.Interop.endstone.BlockBreakEvent;
 using InteropBlockData = Hosihikari.Binding.Endstone.Interop.endstone.BlockData;
 using InteropBlockEvent = Hosihikari.Binding.Endstone.Interop.endstone.BlockEvent;
 using InteropBlockPlaceEvent = Hosihikari.Binding.Endstone.Interop.endstone.BlockPlaceEvent;
+using InteropBlockState = Hosihikari.Binding.Endstone.Interop.endstone.BlockState;
 using InteropDamageSource = Hosihikari.Binding.Endstone.Interop.endstone.DamageSource;
+using InteropMob = Hosihikari.Binding.Endstone.Interop.endstone.Mob;
+using InteropPlayer = Hosihikari.Binding.Endstone.Interop.endstone.Player;
 using InteropPlayerCommandEvent = Hosihikari.Binding.Endstone.Interop.endstone.PlayerCommandEvent;
 using InteropPlayerDeathEvent = Hosihikari.Binding.Endstone.Interop.endstone.PlayerDeathEvent;
 using InteropPlayerDropItemEvent = Hosihikari.Binding.Endstone.Interop.endstone.PlayerDropItemEvent;
 using InteropPlayerInteractEvent = Hosihikari.Binding.Endstone.Interop.endstone.PlayerInteractEvent;
 using InteropPlayerPickupItemEvent = Hosihikari.Binding.Endstone.Interop.endstone.PlayerPickupItemEvent;
-using InteropBlockState = Hosihikari.Binding.Endstone.Interop.endstone.BlockState;
-using InteropPlayer = Hosihikari.Binding.Endstone.Interop.endstone.Player;
 
 var failures = 0;
 
@@ -545,6 +545,149 @@ using (var messageScope = new BindingScope { Identities = new IdentityRegistry()
     );
 }
 
+// Endstone block inventories: the wrapper forwards world/coords/type/amount, reports the actual
+// change, treats a non-container as an unchanged zero, and maps shim failures to exceptions.
+{
+    var fakeBlockInventories = new FakeBlockInventoryBridge();
+    BlockInventories.BridgeOverride = fakeBlockInventories;
+    try
+    {
+        Check(
+            "block inventories add rejects a null world",
+            Throws<ArgumentNullException>(() =>
+                BlockInventories.Add(null!, 1, 2, 3, "minecraft:dirt", 1)
+            )
+        );
+        Check(
+            "block inventories add rejects a null item type",
+            Throws<ArgumentNullException>(() =>
+                BlockInventories.Add("Overworld", 1, 2, 3, null!, 1)
+            )
+        );
+        Check(
+            "block inventories add rejects an empty world",
+            Throws<ArgumentException>(() =>
+                BlockInventories.Add("", 1, 2, 3, "minecraft:dirt", 1)
+            )
+        );
+        Check(
+            "block inventories remove rejects an empty item type",
+            Throws<ArgumentException>(() =>
+                BlockInventories.Remove("Overworld", 1, 2, 3, " ", 1)
+            )
+        );
+        Check(
+            "block inventories add rejects a negative amount",
+            Throws<ArgumentOutOfRangeException>(() =>
+                BlockInventories.Add("Overworld", 1, 2, 3, "minecraft:dirt", -1)
+            )
+        );
+        Check("block inventories validation skips the bridge", fakeBlockInventories.Calls == 0);
+
+        fakeBlockInventories.NextAddStatus = BlockInventoryStatus.Ok;
+        fakeBlockInventories.NextAddChanged = 17;
+        var blockAdded = BlockInventories.Add("Overworld", -87, 101, 8, "minecraft:dirt", 64);
+        Check("block inventories add returns the actual change", blockAdded == 17);
+        Check(
+            "block inventories add forwards its arguments",
+            fakeBlockInventories.Matches("Overworld", -87, 101, 8, "minecraft:dirt", 64)
+        );
+
+        fakeBlockInventories.NextRemoveStatus = BlockInventoryStatus.Ok;
+        fakeBlockInventories.NextRemoveChanged = 5;
+        var blockRemoved = BlockInventories.Remove("TheEnd", 1, 2, 3, "dirt", 10);
+        Check("block inventories remove returns the actual change", blockRemoved == 5);
+        Check(
+            "block inventories remove forwards its arguments",
+            fakeBlockInventories.Matches("TheEnd", 1, 2, 3, "dirt", 10)
+        );
+
+        fakeBlockInventories.NextAddStatus = BlockInventoryStatus.Ok;
+        fakeBlockInventories.NextAddChanged = 0;
+        Check(
+            "block inventories full container returns zero",
+            BlockInventories.Add("Nether", 0, 64, 0, "minecraft:dirt", 8) == 0
+        );
+
+        var errorReads = fakeBlockInventories.LastErrorCalls;
+        fakeBlockInventories.NextRemoveStatus = BlockInventoryStatus.NotContainer;
+        fakeBlockInventories.LastErrorText = "This position is not a container.";
+        Check(
+            "block inventories non-container returns zero",
+            BlockInventories.Remove("Overworld", 0, 64, 0, "minecraft:dirt", 8) == 0
+        );
+        Check(
+            "block inventories non-container does not read the error",
+            fakeBlockInventories.LastErrorCalls == errorReads
+        );
+
+        fakeBlockInventories.NextAddStatus = BlockInventoryStatus.InvalidArgument;
+        fakeBlockInventories.LastErrorText = "item type minecraft:air is not allowed";
+        Check(
+            "block inventories invalid argument throws",
+            ThrowsContaining<ArgumentException>(
+                () => BlockInventories.Add("Overworld", 0, 64, 0, "minecraft:air", 1),
+                "minecraft:air"
+            )
+        );
+
+        fakeBlockInventories.NextRemoveStatus = BlockInventoryStatus.UnknownWorld;
+        fakeBlockInventories.LastErrorText = "no dimension named Nowhere";
+        Check(
+            "block inventories unknown world throws with the world and detail",
+            ThrowsContaining<ArgumentException>(
+                () => BlockInventories.Remove("Nowhere", 0, 64, 0, "minecraft:dirt", 1),
+                "Nowhere",
+                "no dimension named Nowhere"
+            )
+        );
+
+        fakeBlockInventories.NextAddStatus = BlockInventoryStatus.UnknownItem;
+        fakeBlockInventories.LastErrorText = "unknown item type minecraft:nope";
+        Check(
+            "block inventories unknown item throws with the item and detail",
+            ThrowsContaining<ArgumentException>(
+                () => BlockInventories.Add("Overworld", 0, 64, 0, "minecraft:nope", 1),
+                "minecraft:nope"
+            )
+        );
+
+        fakeBlockInventories.NextRemoveStatus = BlockInventoryStatus.WrongThread;
+        fakeBlockInventories.LastErrorText = "not the server thread";
+        Check(
+            "block inventories wrong thread throws with the detail",
+            ThrowsContaining<InvalidOperationException>(
+                () => BlockInventories.Remove("Overworld", 0, 64, 0, "minecraft:dirt", 1),
+                "not the server thread"
+            )
+        );
+
+        fakeBlockInventories.NextAddStatus = BlockInventoryStatus.InternalError;
+        fakeBlockInventories.LastErrorText = "native failure detail";
+        Check(
+            "block inventories internal error throws with the detail",
+            ThrowsContaining<InvalidOperationException>(
+                () => BlockInventories.Add("Overworld", 0, 64, 0, "minecraft:dirt", 1),
+                "native failure detail"
+            )
+        );
+
+        fakeBlockInventories.NextAddStatus = (BlockInventoryStatus)99;
+        fakeBlockInventories.LastErrorText = null;
+        Check(
+            "block inventories unknown status throws with the status",
+            ThrowsContaining<InvalidOperationException>(
+                () => BlockInventories.Add("Overworld", 0, 64, 0, "minecraft:dirt", 1),
+                "99"
+            )
+        );
+    }
+    finally
+    {
+        BlockInventories.BridgeOverride = null;
+    }
+}
+
 Console.WriteLine(failures == 0 ? "OK" : $"{failures} failure(s)");
 return failures == 0 ? 0 : 1;
 
@@ -559,6 +702,20 @@ static bool Throws<TException>(Action action)
     catch (TException)
     {
         return true;
+    }
+}
+
+static bool ThrowsContaining<TException>(Action action, params string[] expected)
+    where TException : Exception
+{
+    try
+    {
+        action();
+        return false;
+    }
+    catch (TException exception)
+    {
+        return expected.All(text => exception.Message.Contains(text, StringComparison.Ordinal));
     }
 }
 
@@ -608,4 +765,84 @@ sealed class Disposable(int id, List<int> log) : IDisposable
     public int Id { get; } = id;
 
     public void Dispose() => log.Add(Id);
+}
+
+sealed class FakeBlockInventoryBridge : IBlockInventoryBridge
+{
+    public BlockInventoryStatus NextAddStatus { get; set; }
+    public int NextAddChanged { get; set; }
+    public BlockInventoryStatus NextRemoveStatus { get; set; }
+    public int NextRemoveChanged { get; set; }
+    public string? LastErrorText { get; set; }
+    public int Calls { get; private set; }
+    public int LastErrorCalls { get; private set; }
+
+    private string? _world;
+    private int _x;
+    private int _y;
+    private int _z;
+    private string? _itemType;
+    private int _amount;
+
+    public BlockInventoryStatus Add(
+        string world,
+        int x,
+        int y,
+        int z,
+        string itemType,
+        int amount,
+        out int changed
+    )
+    {
+        Record(world, x, y, z, itemType, amount);
+        changed = NextAddChanged;
+        return NextAddStatus;
+    }
+
+    public BlockInventoryStatus Remove(
+        string world,
+        int x,
+        int y,
+        int z,
+        string itemType,
+        int amount,
+        out int changed
+    )
+    {
+        Record(world, x, y, z, itemType, amount);
+        changed = NextRemoveChanged;
+        return NextRemoveStatus;
+    }
+
+    public string? LastError()
+    {
+        LastErrorCalls++;
+        return LastErrorText;
+    }
+
+    public bool Matches(
+        string world,
+        int x,
+        int y,
+        int z,
+        string itemType,
+        int amount
+    ) =>
+        _world == world
+        && _x == x
+        && _y == y
+        && _z == z
+        && _itemType == itemType
+        && _amount == amount;
+
+    private void Record(string world, int x, int y, int z, string itemType, int amount)
+    {
+        Calls++;
+        _world = world;
+        _x = x;
+        _y = y;
+        _z = z;
+        _itemType = itemType;
+        _amount = amount;
+    }
 }
