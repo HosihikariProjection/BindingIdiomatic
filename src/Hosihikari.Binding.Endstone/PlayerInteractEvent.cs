@@ -6,8 +6,9 @@ namespace Hosihikari.Binding.Endstone;
 /// <summary>A player interacted with a block or the air.</summary>
 /// <remarks>
 /// A callback-scoped borrowed view: it is valid only for the handler that received it. The
-/// <see cref="Block"/> it exposes, when present, is borrowed from the event as well. Cancelling
-/// asks the carrier not to perform the interaction.
+/// <see cref="Block"/> it exposes, when present, is borrowed from the event as well; the
+/// <see cref="Item"/> snapshot is an owned copy. Cancelling asks the carrier not to perform the
+/// interaction.
 /// </remarks>
 public sealed class PlayerInteractEvent : IInteropBridge<InteropPlayerInteractEvent>
 {
@@ -69,6 +70,25 @@ public sealed class PlayerInteractEvent : IInteropBridge<InteropPlayerInteractEv
 
     /// <summary>Whether the player held an item.</summary>
     public bool HasItem => Interop.hasItem();
+
+    /// <summary>The item stack the player held, or <see langword="null"/> when the event carries none.</summary>
+    /// <remarks>The native getter returns a copy; the returned wrapper owns it and the caller disposes it.</remarks>
+    public OwnedItemStack? Item =>
+        Interop.getItem() is { } item ? OwnedItemStack.Adopt(item) : null;
+
+    /// <summary>
+    /// The held item's identifier, for example <c>minecraft:stone</c>; empty when the event carries
+    /// no item.
+    /// </summary>
+    /// <remarks>The native copy is released after the identifier is read.</remarks>
+    public string ItemType
+    {
+        get
+        {
+            using var item = Item;
+            return item?.TypeId ?? string.Empty;
+        }
+    }
 
     /// <summary>Whether the event was cancelled.</summary>
     public bool IsCancelled => Interop.AsICancellable()?.isCancelled() ?? false;
