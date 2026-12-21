@@ -1,3 +1,4 @@
+using System.Numerics;
 using InteropPlayerInteractEvent = global::Hosihikari.Binding.Endstone.Interop.endstone.PlayerInteractEvent;
 
 namespace Hosihikari.Binding.Endstone;
@@ -49,6 +50,22 @@ public sealed class PlayerInteractEvent : IInteropBridge<InteropPlayerInteractEv
 
     /// <summary>The face of the clicked block.</summary>
     public int BlockFace => Interop.getBlockFace();
+
+    /// <summary>
+    /// The clicked position on the block, relative to the block corner (each component between 0
+    /// and 1), or <see langword="null"/> outside right-click-block interactions.
+    /// </summary>
+    /// <remarks>The carrier allocates the native vector; it is released when this property is read.</remarks>
+    public Vector3? ClickedPosition
+    {
+        get
+        {
+            using var position = Interop.getClickedPosition();
+            return position is null
+                ? null
+                : new Vector3(position.getX(), position.getY(), position.getZ());
+        }
+    }
 
     /// <summary>Whether the player held an item.</summary>
     public bool HasItem => Interop.hasItem();
