@@ -41,6 +41,26 @@ public sealed class BlockBreakEvent : IInteropBridge<InteropBlockBreakEvent>
     public Block? Block =>
         Interop.AsBlockEvent()?.getBlock() is { } block ? Block.From(block) : null;
 
+    /// <summary>The item in the breaking player's main hand, when there is one.</summary>
+    /// <remarks>
+    /// The carrier hands this out as a copy; the caller owns it and must dispose it.
+    /// </remarks>
+    public OwnedItemStack? Item =>
+        Interop.getPlayer()?.getInventory()?.getItemInMainHand() is { } item
+            ? OwnedItemStack.Adopt(item)
+            : null;
+
+    /// <summary>The main-hand item's identifier, or an empty string when the hand is empty.</summary>
+    /// <remarks>The item copy is released after the identifier is read.</remarks>
+    public string ItemType
+    {
+        get
+        {
+            using var item = Item;
+            return item?.TypeId ?? string.Empty;
+        }
+    }
+
     /// <summary>Whether the event was cancelled.</summary>
     public bool IsCancelled => Interop.AsICancellable()?.isCancelled() ?? false;
 
