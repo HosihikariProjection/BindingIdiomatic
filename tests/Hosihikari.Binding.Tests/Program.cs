@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using Hosihikari.Binding;
 using Hosihikari.Binding.Endstone;
+using InteropActor = Hosihikari.Binding.Endstone.Interop.endstone.Actor;
 using InteropActorDamageEvent = Hosihikari.Binding.Endstone.Interop.endstone.ActorDamageEvent;
 using InteropActorDeathEvent = Hosihikari.Binding.Endstone.Interop.endstone.ActorDeathEvent;
 using InteropActorRemoveEvent = Hosihikari.Binding.Endstone.Interop.endstone.ActorRemoveEvent;
@@ -888,6 +889,203 @@ using (var messageScope = new BindingScope { Identities = new IdentityRegistry()
     }
 }
 
+// Endstone actor state flags: the wrapper forwards the native handle through the shim seam,
+// reads both flags, and maps shim failures to exceptions.
+{
+    var fakeActorState = new FakeActorStateBridge();
+    ActorStates.BridgeOverride = fakeActorState;
+    try
+    {
+        var actor = Actor.From(InteropActor.Borrow(0x220));
+        fakeActorState.NextStatus = ActorStateStatus.Ok;
+        fakeActorState.NextSheared = true;
+        fakeActorState.NextLeashed = true;
+        Check("actor state reads both flags", actor.IsSheared && actor.IsLeashed);
+        Check("actor state forwards its handle", fakeActorState.LastActor == 0x220);
+
+        fakeActorState.NextSheared = false;
+        fakeActorState.NextLeashed = true;
+        Check("actor state reads leashed without sheared", !actor.IsSheared && actor.IsLeashed);
+
+        fakeActorState.NextStatus = ActorStateStatus.InvalidArgument;
+        fakeActorState.LastErrorText = "the actor handle is not valid";
+        Check(
+            "actor state invalid argument throws with the detail",
+            ThrowsContaining<ArgumentException>(() => _ = actor.IsSheared, "not valid")
+        );
+
+        fakeActorState.NextStatus = ActorStateStatus.WrongThread;
+        fakeActorState.LastErrorText = "not the server thread";
+        Check(
+            "actor state wrong thread throws with the detail",
+            ThrowsContaining<InvalidOperationException>(
+                () => _ = actor.IsLeashed,
+                "not the server thread"
+            )
+        );
+
+        fakeActorState.NextStatus = ActorStateStatus.InternalError;
+        fakeActorState.LastErrorText = "native failure detail";
+        Check(
+            "actor state internal error throws with the detail",
+            ThrowsContaining<InvalidOperationException>(
+                () => _ = actor.IsLeashed,
+                "native failure detail"
+            )
+        );
+
+        fakeActorState.NextStatus = (ActorStateStatus)99;
+        fakeActorState.LastErrorText = null;
+        Check(
+            "actor state unknown status throws with the status",
+            ThrowsContaining<InvalidOperationException>(() => _ = actor.IsSheared, "99")
+        );
+
+        actor.Dispose();
+        Check(
+            "actor state refuses a disposed actor",
+            Throws<ObjectDisposedException>(() => _ = actor.IsSheared)
+        );
+    }
+    finally
+    {
+        ActorStates.BridgeOverride = null;
+    }
+}
+
+// Endstone sign text: the reader forwards world/coords, returns both faces as snapshots, treats
+// a non-sign block as null, and maps shim failures to exceptions.
+{
+    var fakeSigns = new FakeSignBridge();
+    Signs.BridgeOverride = fakeSigns;
+    try
+    {
+        Check(
+            "signs rejects a null world",
+            Throws<ArgumentNullException>(() => Signs.TryRead(null!, 1, 2, 3))
+        );
+        Check(
+            "signs rejects an empty world",
+            Throws<ArgumentException>(() => Signs.TryRead(" ", 1, 2, 3))
+        );
+        Check("signs validation skips the bridge", fakeSigns.Calls == 0);
+
+        fakeSigns.NextStatus = SignStatus.Ok;
+        fakeSigns.FrontLines = ["top", "", "third", "bottom"];
+        fakeSigns.BackLines = ["back top", "back 2", "", "back 4"];
+        var signText = Signs.TryRead("Overworld", -87, 101, 8);
+        Check(
+            "signs read returns both faces",
+            signText is not null
+                && signText.FrontLines is ["top", "", "third", "bottom"]
+                && signText.BackLines is ["back top", "back 2", "", "back 4"]
+        );
+        Check(
+            "signs read forwards its arguments",
+            fakeSigns.Matches("Overworld", -87, 101, 8)
+        );
+        fakeSigns.FrontLines[0] = "mutated";
+        Check("signs read snapshots the front lines", signText!.FrontLines[0] == "top");
+        fakeSigns.BackLines[3] = "mutated";
+        Check("signs read snapshots the back lines", signText.BackLines[3] == "back 4");
+
+        var errorReads = fakeSigns.LastErrorCalls;
+        fakeSigns.NextStatus = SignStatus.NotSign;
+        fakeSigns.LastErrorText = "This position is not a sign.";
+        Check(
+            "signs non-sign returns null",
+            Signs.TryRead("Overworld", 0, 64, 0) is null
+        );
+        Check(
+            "signs non-sign does not read the error",
+            fakeSigns.LastErrorCalls == errorReads
+        );
+
+        fakeSigns.NextStatus = SignStatus.InvalidArgument;
+        fakeSigns.LastErrorText = "block position is out of range";
+        Check(
+            "signs invalid argument throws with the detail",
+            ThrowsContaining<ArgumentException>(
+                () => Signs.TryRead("Overworld", 0, 64, 0),
+                "out of range"
+            )
+        );
+
+        fakeSigns.NextStatus = SignStatus.UnknownWorld;
+        fakeSigns.LastErrorText = "no dimension named Nowhere";
+        Check(
+            "signs unknown world throws with the world and detail",
+            ThrowsContaining<ArgumentException>(
+                () => Signs.TryRead("Nowhere", 0, 64, 0),
+                "Nowhere",
+                "no dimension named Nowhere"
+            )
+        );
+
+        fakeSigns.NextStatus = SignStatus.WrongThread;
+        fakeSigns.LastErrorText = "not the server thread";
+        Check(
+            "signs wrong thread throws with the detail",
+            ThrowsContaining<InvalidOperationException>(
+                () => Signs.TryRead("Overworld", 0, 64, 0),
+                "not the server thread"
+            )
+        );
+
+        fakeSigns.NextStatus = SignStatus.InternalError;
+        fakeSigns.LastErrorText = "native failure detail";
+        Check(
+            "signs internal error throws with the detail",
+            ThrowsContaining<InvalidOperationException>(
+                () => Signs.TryRead("Overworld", 0, 64, 0),
+                "native failure detail"
+            )
+        );
+
+        fakeSigns.NextStatus = (SignStatus)99;
+        fakeSigns.LastErrorText = null;
+        Check(
+            "signs unknown status throws with the status",
+            ThrowsContaining<InvalidOperationException>(
+                () => Signs.TryRead("Overworld", 0, 64, 0),
+                "99"
+            )
+        );
+
+        Check(
+            "sign text rejects a wrong line count",
+            Throws<ArgumentException>(() =>
+                new SignText(["a", "b"], ["", "", "", ""])
+            )
+        );
+        Check(
+            "sign text rejects null lines",
+            Throws<ArgumentNullException>(() => new SignText(null!, ["", "", "", ""]))
+        );
+        Check(
+            "sign text rejects a null line",
+            Throws<ArgumentException>(() =>
+                new SignText(["a", null!, "c", "d"], ["", "", "", ""])
+            )
+        );
+    }
+    finally
+    {
+        Signs.BridgeOverride = null;
+    }
+}
+
+Check(
+    "player interact actor event exposes the main-hand item",
+    typeof(PlayerInteractActorEvent).GetProperty(nameof(PlayerInteractActorEvent.Item)) is
+    {
+        CanRead: true,
+        CanWrite: false,
+    }
+        && typeof(PlayerInteractActorEvent).GetProperty(nameof(PlayerInteractActorEvent.ItemType))
+            is { CanRead: true, CanWrite: false }
+);
+
 Console.WriteLine(failures == 0 ? "OK" : $"{failures} failure(s)");
 return failures == 0 ? 0 : 1;
 
@@ -1045,4 +1243,71 @@ sealed class FakeBlockInventoryBridge : IBlockInventoryBridge
         _itemType = itemType;
         _amount = amount;
     }
+}
+
+sealed class FakeActorStateBridge : IActorStateBridge
+{
+    public ActorStateStatus NextStatus { get; set; }
+    public bool NextSheared { get; set; }
+    public bool NextLeashed { get; set; }
+    public string? LastErrorText { get; set; }
+    public nint LastActor { get; private set; }
+    public int LastErrorCalls { get; private set; }
+
+    public ActorStateStatus Read(nint actor, out bool sheared, out bool leashed)
+    {
+        LastActor = actor;
+        sheared = NextSheared;
+        leashed = NextLeashed;
+        return NextStatus;
+    }
+
+    public string? LastError()
+    {
+        LastErrorCalls++;
+        return LastErrorText;
+    }
+}
+
+sealed class FakeSignBridge : ISignBridge
+{
+    public SignStatus NextStatus { get; set; }
+    public string[] FrontLines { get; set; } = ["", "", "", ""];
+    public string[] BackLines { get; set; } = ["", "", "", ""];
+    public string? LastErrorText { get; set; }
+    public int Calls { get; private set; }
+    public int LastErrorCalls { get; private set; }
+
+    private string? _world;
+    private int _x;
+    private int _y;
+    private int _z;
+
+    public SignStatus Read(
+        string world,
+        int x,
+        int y,
+        int z,
+        out string[] frontLines,
+        out string[] backLines
+    )
+    {
+        Calls++;
+        _world = world;
+        _x = x;
+        _y = y;
+        _z = z;
+        frontLines = FrontLines;
+        backLines = BackLines;
+        return NextStatus;
+    }
+
+    public string? LastError()
+    {
+        LastErrorCalls++;
+        return LastErrorText;
+    }
+
+    public bool Matches(string world, int x, int y, int z) =>
+        _world == world && _x == x && _y == y && _z == z;
 }
