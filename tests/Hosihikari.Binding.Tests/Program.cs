@@ -22,6 +22,8 @@ using InteropPlayerInteractActorEvent = Hosihikari.Binding.Endstone.Interop.ends
 using InteropPlayerInteractEvent = Hosihikari.Binding.Endstone.Interop.endstone.PlayerInteractEvent;
 using InteropPlayerGameModeChangeEvent = Hosihikari.Binding.Endstone.Interop.endstone.PlayerGameModeChangeEvent;
 using InteropPlayerPickupItemEvent = Hosihikari.Binding.Endstone.Interop.endstone.PlayerPickupItemEvent;
+using InteropPacketSendEvent = Hosihikari.Binding.Endstone.Interop.endstone.PacketSendEvent;
+using InteropPacketReceiveEvent = Hosihikari.Binding.Endstone.Interop.endstone.PacketReceiveEvent;
 using InteropPlayerRespawnEvent = Hosihikari.Binding.Endstone.Interop.endstone.PlayerRespawnEvent;
 
 var failures = 0;
@@ -689,6 +691,128 @@ using (var stateScope = new BindingScope())
                 nameof(Event.AsPlayerGameModeChange),
                 Type.EmptyTypes
             ) is not null
+    );
+}
+
+// Endstone packet receive event: borrowed wrapper, borrowed player, payload and cancel surface.
+using (var packetScope = new BindingScope())
+{
+    var disposedScope = new BindingScope();
+    disposedScope.Dispose();
+    Check(
+        "packet receive event rejects null interop",
+        Throws<ArgumentNullException>(() => PacketReceiveEvent.From(null!, packetScope))
+    );
+    var packetReceive = PacketReceiveEvent.From(
+        InteropPacketReceiveEvent.Borrow(0x12A),
+        packetScope
+    );
+    Check(
+        "packet receive event is borrowed only",
+        !typeof(PacketReceiveEvent).GetInterfaces().Contains(typeof(IDisposable))
+    );
+    Check("packet receive event bridges the handle", packetReceive.Handle == 0x12A);
+    Check(
+        "packet receive event exposes read-only payload and cancel",
+        typeof(PacketReceiveEvent).GetProperty(nameof(PacketReceiveEvent.Player)) is
+        {
+            CanRead: true,
+            CanWrite: false,
+        }
+            && typeof(PacketReceiveEvent).GetProperty(nameof(PacketReceiveEvent.PacketId)) is
+            {
+                CanRead: true,
+                CanWrite: false,
+            }
+            && typeof(PacketReceiveEvent).GetProperty(nameof(PacketReceiveEvent.Payload)) is
+            {
+                CanRead: true,
+                CanWrite: false,
+            }
+            && typeof(PacketReceiveEvent).GetProperty(nameof(PacketReceiveEvent.IsCancelled)) is
+            {
+                CanRead: true,
+                CanWrite: false,
+            }
+            && typeof(PacketReceiveEvent).GetMethod(
+                nameof(PacketReceiveEvent.Cancel),
+                Type.EmptyTypes
+            ) is not null
+    );
+    packetReceive.Dispose();
+    Check("packet receive event dispose clears the handle", packetReceive.Handle == 0);
+    Check(
+        "packet receive event Interop throws after dispose",
+        Throws<ObjectDisposedException>(() =>
+        {
+            _ = packetReceive.Interop;
+        })
+    );
+    Check(
+        "packet receive event rejects a disposed scope",
+        Throws<InvalidOperationException>(() =>
+            PacketReceiveEvent.From(InteropPacketReceiveEvent.Borrow(0x12B), disposedScope)
+        )
+    );
+    Check(
+        "event exposes the packet receive cast",
+        typeof(Event).GetMethod(nameof(Event.AsPacketReceive), Type.EmptyTypes) is not null
+    );
+    Check(
+        "packet send event rejects null interop",
+        Throws<ArgumentNullException>(() => PacketSendEvent.From(null!, packetScope))
+    );
+    var packetSend = PacketSendEvent.From(InteropPacketSendEvent.Borrow(0x12C), packetScope);
+    Check(
+        "packet send event is borrowed only",
+        !typeof(PacketSendEvent).GetInterfaces().Contains(typeof(IDisposable))
+    );
+    Check("packet send event bridges the handle", packetSend.Handle == 0x12C);
+    Check(
+        "packet send event exposes read-only payload and cancel",
+        typeof(PacketSendEvent).GetProperty(nameof(PacketSendEvent.Player)) is
+        {
+            CanRead: true,
+            CanWrite: false,
+        }
+            && typeof(PacketSendEvent).GetProperty(nameof(PacketSendEvent.PacketId)) is
+            {
+                CanRead: true,
+                CanWrite: false,
+            }
+            && typeof(PacketSendEvent).GetProperty(nameof(PacketSendEvent.Payload)) is
+            {
+                CanRead: true,
+                CanWrite: false,
+            }
+            && typeof(PacketSendEvent).GetProperty(nameof(PacketSendEvent.IsCancelled)) is
+            {
+                CanRead: true,
+                CanWrite: false,
+            }
+            && typeof(PacketSendEvent).GetMethod(
+                nameof(PacketSendEvent.Cancel),
+                Type.EmptyTypes
+            ) is not null
+    );
+    packetSend.Dispose();
+    Check("packet send event dispose clears the handle", packetSend.Handle == 0);
+    Check(
+        "packet send event Interop throws after dispose",
+        Throws<ObjectDisposedException>(() =>
+        {
+            _ = packetSend.Interop;
+        })
+    );
+    Check(
+        "packet send event rejects a disposed scope",
+        Throws<InvalidOperationException>(() =>
+            PacketSendEvent.From(InteropPacketSendEvent.Borrow(0x12D), disposedScope)
+        )
+    );
+    Check(
+        "event exposes the packet send cast",
+        typeof(Event).GetMethod(nameof(Event.AsPacketSend), Type.EmptyTypes) is not null
     );
 }
 

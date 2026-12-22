@@ -12,7 +12,7 @@ Hosihikari.Binding.Endstone.endstone.CommandSender	属性; 方法	借用版、�
 Hosihikari.Binding.Endstone.endstone.Command	属性; 方法	拥有版，Create 出拥有实例，查找得到时持共享引用；getName 折成 Name；getDescription/getUsages/getAliases/getPermissions 折成同名只读属性（自省，数组为拷贝）；asPluginCommand 折成 AsPluginCommand
 Hosihikari.Binding.Endstone.endstone.PluginCommand	属性; 方法	拥有版，Create 拷贝定义；setExecutor 保留方法；Adopt 交出原生指针换成共享 Command；getPlugin 折成 Owner
 Hosihikari.Binding.Endstone.endstone.CommandExecutor	方法	适配器环的托管执行器；工厂 Create 收 Action 处理器，trampoline 解参数并回送异常；Dispose 只断处理器与本地引用
-Hosihikari.Binding.Endstone.endstone.Event	属性; 方法	借用版、仅回调期间有效；getEventName/isAsynchronous 折成属性；TryAs* 折成 As* 方法（返回可空包装，含 AsBlockEvent/AsBlockBreak/AsBlockPlace/AsPlayerInteract/AsPlayerInteractActor/AsPlayerRespawn/AsPlayerGameModeChange/AsPlayerCommand/AsActorDeath/AsActorDamage/AsActorRemove/AsPlayerDeath/AsPlayerDropItem/AsPlayerPickupItem）
+Hosihikari.Binding.Endstone.endstone.Event	属性; 方法	借用版、仅回调期间有效；getEventName/isAsynchronous 折成属性；TryAs* 折成 As* 方法（返回可空包装，含 AsBlockEvent/AsBlockBreak/AsBlockPlace/AsPlayerInteract/AsPlayerInteractActor/AsPlayerRespawn/AsPlayerGameModeChange/AsPlayerCommand/AsActorDeath/AsActorDamage/AsActorRemove/AsPlayerDeath/AsPlayerDropItem/AsPlayerPickupItem/AsPacketReceive/AsPacketSend）
 Hosihikari.Binding.Endstone.endstone.PlayerJoinEvent	属性	借用版、仅回调期间有效；getPlayer 经 AsPlayerEvent 折成 Player 属性
 Hosihikari.Binding.Endstone.endstone.PlayerQuitEvent	属性	借用版、仅回调期间有效；getPlayer 经 AsPlayerEvent 折成 Player 属性
 Hosihikari.Binding.Endstone.endstone.PlayerChatEvent	属性; 方法	借用版、仅回调期间有效；Message 可写回原生；getFormat/setFormat 折成可读写 Format（{0} 玩家名、{1} 消息）；getRecipients 折成 Recipients（按序借用 Player 列表，读取时重建并注册到事件作用域）；Cancel/IsCancelled 经 ICancellable
@@ -38,3 +38,5 @@ Hosihikari.Binding.Endstone.endstone.MessageForm	属性; 方法	拥有版；Crea
 Hosihikari.Binding.Endstone.endstone.GameMode	属性	枚举包装，值与 Endstone GameMode 一一对应（Survival/Creative/Adventure/Spectator）
 Hosihikari.Binding.Endstone.endstone.PlayerRespawnEvent	属性	借用版、仅回调期间有效；getPlayer 经 AsPlayerEvent 折成 Player；原生不可取消
 Hosihikari.Binding.Endstone.endstone.PlayerGameModeChangeEvent	属性; 方法	借用版、仅回调期间有效；getPlayer 经 AsPlayerEvent 折成 Player；getNewGameMode 折成 GameMode 的 NewGameMode；Cancel/IsCancelled 经 ICancellable
+Hosihikari.Binding.Endstone.endstone.PacketReceiveEvent	属性; 方法	借用版、仅回调期间有效；getPlayer 折成可空 Player（登录完成前为 null）；getPacketId/getPayload 折成 PacketId/Payload 只读属性（payload 不含包头）；Cancel/IsCancelled 经 ICancellable
+Hosihikari.Binding.Endstone.endstone.PacketSendEvent	属性; 方法	借用版、仅回调期间有效；getPlayer 折成可空 Player（登录完成前为 null）；getPacketId/getPayload 折成 PacketId/Payload 只读属性（payload 不含包头）；Cancel/IsCancelled 经 ICancellable
