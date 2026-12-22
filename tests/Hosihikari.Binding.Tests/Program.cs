@@ -19,7 +19,9 @@ using InteropPlayerDeathEvent = Hosihikari.Binding.Endstone.Interop.endstone.Pla
 using InteropPlayerDropItemEvent = Hosihikari.Binding.Endstone.Interop.endstone.PlayerDropItemEvent;
 using InteropPlayerInteractActorEvent = Hosihikari.Binding.Endstone.Interop.endstone.PlayerInteractActorEvent;
 using InteropPlayerInteractEvent = Hosihikari.Binding.Endstone.Interop.endstone.PlayerInteractEvent;
+using InteropPlayerGameModeChangeEvent = Hosihikari.Binding.Endstone.Interop.endstone.PlayerGameModeChangeEvent;
 using InteropPlayerPickupItemEvent = Hosihikari.Binding.Endstone.Interop.endstone.PlayerPickupItemEvent;
+using InteropPlayerRespawnEvent = Hosihikari.Binding.Endstone.Interop.endstone.PlayerRespawnEvent;
 
 var failures = 0;
 
@@ -566,6 +568,126 @@ using (var blockScope = new BindingScope())
         Throws<InvalidOperationException>(() =>
             ActorRemoveEvent.From(InteropActorRemoveEvent.Borrow(0x119), disposedScope)
         )
+    );
+}
+
+// Endstone combat and player-state event wrappers: borrowed views, game-mode enum and disposal.
+using (var stateScope = new BindingScope())
+{
+    var disposedScope = new BindingScope();
+    disposedScope.Dispose();
+    Check(
+        "endstone game mode mirrors native values",
+        (int)GameMode.Survival == 0
+            && (int)GameMode.Creative == 1
+            && (int)GameMode.Adventure == 2
+            && (int)GameMode.Spectator == 3
+    );
+    Check(
+        "player game mode exposes the idiomatic enum",
+        typeof(Player).GetProperty(nameof(Player.GameMode))?.PropertyType == typeof(GameMode)
+    );
+
+    Check(
+        "player respawn event rejects null interop",
+        Throws<ArgumentNullException>(() => PlayerRespawnEvent.From(null!, stateScope))
+    );
+    var respawn = PlayerRespawnEvent.From(
+        InteropPlayerRespawnEvent.Borrow(0x120),
+        stateScope
+    );
+    Check(
+        "player respawn event is borrowed only",
+        !typeof(PlayerRespawnEvent).GetInterfaces().Contains(typeof(IDisposable))
+    );
+    Check("player respawn event bridges the handle", respawn.Handle == 0x120);
+    Check(
+        "player respawn event exposes a read-only player",
+        typeof(PlayerRespawnEvent).GetProperty(nameof(PlayerRespawnEvent.Player)) is
+        {
+            CanRead: true,
+            CanWrite: false,
+        }
+            && typeof(PlayerRespawnEvent).GetMethod("Cancel") is null
+            && typeof(PlayerRespawnEvent).GetProperty("IsCancelled") is null
+    );
+    respawn.Dispose();
+    Check("player respawn event dispose clears the handle", respawn.Handle == 0);
+    Check(
+        "player respawn event Interop throws after dispose",
+        Throws<ObjectDisposedException>(() =>
+        {
+            _ = respawn.Interop;
+        })
+    );
+    Check(
+        "player respawn event rejects a disposed scope",
+        Throws<InvalidOperationException>(() =>
+            PlayerRespawnEvent.From(InteropPlayerRespawnEvent.Borrow(0x121), disposedScope)
+        )
+    );
+
+    Check(
+        "player game mode change event rejects null interop",
+        Throws<ArgumentNullException>(() => PlayerGameModeChangeEvent.From(null!, stateScope))
+    );
+    var gameModeChange = PlayerGameModeChangeEvent.From(
+        InteropPlayerGameModeChangeEvent.Borrow(0x122),
+        stateScope
+    );
+    Check(
+        "player game mode change event is borrowed only",
+        !typeof(PlayerGameModeChangeEvent).GetInterfaces().Contains(typeof(IDisposable))
+    );
+    Check(
+        "player game mode change event bridges the handle",
+        gameModeChange.Handle == 0x122
+    );
+    Check(
+        "player game mode change event exposes read-only state and cancel",
+        typeof(PlayerGameModeChangeEvent).GetProperty(
+            nameof(PlayerGameModeChangeEvent.Player)
+        ) is { CanRead: true, CanWrite: false }
+            && typeof(PlayerGameModeChangeEvent).GetProperty(
+                nameof(PlayerGameModeChangeEvent.NewGameMode)
+            ) is { CanRead: true, CanWrite: false, PropertyType: var modeType }
+            && modeType == typeof(GameMode)
+            && typeof(PlayerGameModeChangeEvent).GetProperty(
+                nameof(PlayerGameModeChangeEvent.IsCancelled)
+            ) is { CanRead: true, CanWrite: false }
+            && typeof(PlayerGameModeChangeEvent).GetMethod(
+                nameof(PlayerGameModeChangeEvent.Cancel),
+                Type.EmptyTypes
+            ) is not null
+    );
+    gameModeChange.Dispose();
+    Check(
+        "player game mode change event dispose clears the handle",
+        gameModeChange.Handle == 0
+    );
+    Check(
+        "player game mode change event Interop throws after dispose",
+        Throws<ObjectDisposedException>(() =>
+        {
+            _ = gameModeChange.Interop;
+        })
+    );
+    Check(
+        "player game mode change event rejects a disposed scope",
+        Throws<InvalidOperationException>(() =>
+            PlayerGameModeChangeEvent.From(
+                InteropPlayerGameModeChangeEvent.Borrow(0x123),
+                disposedScope
+            )
+        )
+    );
+    Check(
+        "event exposes the new player-state casts",
+        typeof(Event).GetMethod(nameof(Event.AsPlayerRespawn), Type.EmptyTypes) is not null
+            && typeof(Event).GetMethod(
+                nameof(Event.AsPlayerGameModeChange),
+                Type.EmptyTypes
+            ) is not null
     );
 }
 
