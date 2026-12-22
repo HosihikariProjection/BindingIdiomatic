@@ -13,6 +13,7 @@ using InteropBlockState = Hosihikari.Binding.Endstone.Interop.endstone.BlockStat
 using InteropDamageSource = Hosihikari.Binding.Endstone.Interop.endstone.DamageSource;
 using InteropMob = Hosihikari.Binding.Endstone.Interop.endstone.Mob;
 using InteropPlayer = Hosihikari.Binding.Endstone.Interop.endstone.Player;
+using InteropPlayerChatEvent = Hosihikari.Binding.Endstone.Interop.endstone.PlayerChatEvent;
 using InteropPlayerCommandEvent = Hosihikari.Binding.Endstone.Interop.endstone.PlayerCommandEvent;
 using InteropPlayerDeathEvent = Hosihikari.Binding.Endstone.Interop.endstone.PlayerDeathEvent;
 using InteropPlayerDropItemEvent = Hosihikari.Binding.Endstone.Interop.endstone.PlayerDropItemEvent;
@@ -597,6 +598,29 @@ using (var messageScope = new BindingScope { Identities = new IdentityRegistry()
         "player send message refuses an invalidated player",
         Throws<ObjectDisposedException>(() => player.SendMessage("hello"))
     );
+    Check(
+        "player chat event exposes a writable format",
+        typeof(PlayerChatEvent).GetProperty(nameof(PlayerChatEvent.Format)) is
+        {
+            CanRead: true,
+            CanWrite: true,
+        }
+    );
+    Check(
+        "player chat event exposes recipients",
+        typeof(PlayerChatEvent).GetProperty(nameof(PlayerChatEvent.Recipients)) is
+        {
+            CanRead: true,
+            CanWrite: false,
+        }
+    );
+    var chatEvent = PlayerChatEvent.From(
+        InteropPlayerChatEvent.Borrow(0x115),
+        messageScope
+    );
+    Check("player chat event bridges the handle", chatEvent.Handle == 0x115);
+    chatEvent.Dispose();
+    Check("player chat event dispose clears the handle", chatEvent.Handle == 0);
 }
 
 // Endstone block inventories: the wrapper forwards world/coords/type/amount, reports the actual

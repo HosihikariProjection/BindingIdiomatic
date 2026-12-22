@@ -39,6 +39,45 @@ public sealed class PlayerChatEvent : IInteropBridge<InteropPlayerChatEvent>
         set => Interop.setMessage(value);
     }
 
+    /// <summary>The chat format string, for example <c>&lt;{0}&gt; {1}</c>.</summary>
+    /// <remarks>
+    /// The carrier formats the player name as <c>{0}</c> and the message as <c>{1}</c>; a changed
+    /// format is written back to the native event.
+    /// </remarks>
+    public string Format
+    {
+        get => Interop.getFormat();
+        set => Interop.setFormat(value);
+    }
+
+    /// <summary>The players that will receive the message.</summary>
+    /// <remarks>
+    /// Rebuilt per read from the native player pointers; the elements are borrowed views
+    /// registered on this event's scope, not copies.
+    /// </remarks>
+    public IReadOnlyList<Player> Recipients
+    {
+        get
+        {
+            var handles = Interop.getRecipients();
+            if (handles.Length == 0)
+            {
+                return Array.Empty<Player>();
+            }
+
+            var players = new List<Player>(handles.Length);
+            foreach (var handle in handles)
+            {
+                if (handle != 0)
+                {
+                    players.Add(Player.From(InteropPlayer.Borrow(handle), _scope));
+                }
+            }
+
+            return players;
+        }
+    }
+
     /// <summary>Whether the event was cancelled.</summary>
     public bool IsCancelled => Interop.AsICancellable()?.isCancelled() ?? false;
 
