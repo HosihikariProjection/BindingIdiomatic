@@ -119,6 +119,16 @@ public sealed class Event : IInteropBridge<InteropEvent>
             ? PlayerPickupItemEvent.From(value, _scope)
             : null;
 
+    /// <summary>The event as a packet-receive event, or <see langword="null"/> for another type.</summary>
+    public PacketReceiveEvent? AsPacketReceive() =>
+        Interop.TryAsPacketReceiveEvent() is { } value
+            ? PacketReceiveEvent.From(value, _scope)
+            : null;
+
+    /// <summary>The event as a packet-send event, or <see langword="null"/> for another type.</summary>
+    public PacketSendEvent? AsPacketSend() =>
+        Interop.TryAsPacketSendEvent() is { } value ? PacketSendEvent.From(value, _scope) : null;
+
     /// <summary>Invalidates this instance. The native event is untouched.</summary>
     public void Dispose() => _interop = null;
 }
