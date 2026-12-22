@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Runtime.InteropServices;
 using Hosihikari.Binding;
 using Hosihikari.Binding.Endstone;
 using InteropActorDamageEvent = Hosihikari.Binding.Endstone.Interop.endstone.ActorDamageEvent;
@@ -388,6 +389,46 @@ using (var blockScope = new BindingScope())
             PlayerDeathEvent.From(InteropPlayerDeathEvent.Borrow(0x110), disposedScope)
         )
     );
+    if (OperatingSystem.IsWindows())
+    {
+        var longValue = "minecraft:wither_skeleton";
+        var strings = Marshal.AllocHGlobal(64);
+        var vector = Marshal.AllocHGlobal(24);
+        var longData = Marshal.StringToCoTaskMemUTF8(longValue);
+        try
+        {
+            Marshal.Copy("Alex"u8.ToArray(), 0, strings, 4);
+            Marshal.WriteInt64(strings, 16, 4);
+            Marshal.WriteInt64(strings, 24, 15);
+            Marshal.WriteIntPtr(strings, 32, longData);
+            Marshal.WriteInt64(strings, 48, longValue.Length);
+            Marshal.WriteInt64(strings, 56, longValue.Length);
+            Marshal.WriteIntPtr(vector, 0, strings);
+            Marshal.WriteIntPtr(vector, 8, strings + 64);
+            Marshal.WriteIntPtr(vector, 16, strings + 64);
+            var decoded = PlayerDeathEvent.ReadParameters(vector);
+            Check(
+                "player death event decodes MSVC string parameters",
+                decoded is ["Alex", "minecraft:wither_skeleton"]
+            );
+            Marshal.WriteIntPtr(vector, 8, strings);
+            Check(
+                "player death event decodes an empty parameter vector",
+                PlayerDeathEvent.ReadParameters(vector).Length == 0
+            );
+            Check(
+                "player death event treats a missing parameter pointer as empty",
+                PlayerDeathEvent.ReadParameters(0).Length == 0
+                    && PlayerDeathEvent.ReadParameters(null).Length == 0
+            );
+        }
+        finally
+        {
+            Marshal.FreeCoTaskMem(longData);
+            Marshal.FreeHGlobal(vector);
+            Marshal.FreeHGlobal(strings);
+        }
+    }
 
     Check(
         "player drop item event rejects null interop",

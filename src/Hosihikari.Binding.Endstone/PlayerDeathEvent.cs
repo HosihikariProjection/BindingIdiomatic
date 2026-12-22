@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using InteropPlayerDeathEvent = global::Hosihikari.Binding.Endstone.Interop.endstone.PlayerDeathEvent;
 
 namespace Hosihikari.Binding.Endstone;
@@ -42,6 +43,90 @@ public sealed class PlayerDeathEvent : IInteropBridge<InteropPlayerDeathEvent>
             ? DamageSource.From(source)
             : null;
 
+    /// <summary>
+    /// The death message: a literal message or a translation key such as
+    /// <c>death.attack.mob</c>, or <see langword="null"/> when the event carries no message.
+    /// </summary>
+    /// <remarks>The message is not translated; its translation parameters are in <see cref="DeathMessageParameters"/>.</remarks>
+    public string? DeathMessage
+    {
+        get
+        {
+            using var message = Interop.getDeathMessage();
+            if (message is null)
+            {
+                return null;
+            }
+
+            if (message.IsString)
+            {
+                return message.AsString();
+            }
+
+            using var translatable = message.AsTranslatable();
+            return translatable?.getText();
+        }
+    }
+
+    /// <summary>
+    /// The translation parameters of <see cref="DeathMessage"/> in order; empty for a literal
+    /// message or when the event carries none.
+    /// </summary>
+    public IReadOnlyList<string> DeathMessageParameters
+    {
+        get
+        {
+            using var message = Interop.getDeathMessage();
+            if (message is null || !message.IsTranslatable)
+            {
+                return Array.Empty<string>();
+            }
+
+            using var translatable = message.AsTranslatable();
+            return translatable is null
+                ? Array.Empty<string>()
+                : ReadParameters(translatable.getParameters());
+        }
+    }
+
     /// <summary>Invalidates this instance. The native event is untouched.</summary>
     public void Dispose() => _interop = null;
+
+    internal static string[] ReadParameters(nint? pointer)
+    {
+        if (pointer is null || pointer == 0 || !OperatingSystem.IsWindows())
+        {
+            return Array.Empty<string>();
+        }
+
+        // Endstone's Windows runtime uses the MSVC STL: a vector is begin/end/capacity pointers
+        // and a string is 32 bytes (16-byte short buffer or heap pointer, then length and
+        // capacity).
+        var begin = Marshal.ReadIntPtr(pointer.Value);
+        var end = Marshal.ReadIntPtr(pointer.Value, IntPtr.Size);
+        if (begin == 0 || end <= begin)
+        {
+            return Array.Empty<string>();
+        }
+
+        const int stringSize = 32;
+        const int shortCapacity = 15;
+        var count = checked((int)((end - begin) / stringSize));
+        var result = new string[count];
+        for (var index = 0; index < count; index++)
+        {
+            var item = begin + (index * stringSize);
+            var length = Marshal.ReadInt64(item, 16);
+            if (length < 0 || length > int.MaxValue)
+            {
+                result[index] = string.Empty;
+                continue;
+            }
+
+            var data = length <= shortCapacity ? item : Marshal.ReadIntPtr(item);
+            result[index] = Marshal.PtrToStringUTF8(data, (int)length) ?? string.Empty;
+        }
+
+        return result;
+    }
 }
