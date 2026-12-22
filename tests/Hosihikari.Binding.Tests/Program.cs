@@ -16,6 +16,7 @@ using InteropPlayer = Hosihikari.Binding.Endstone.Interop.endstone.Player;
 using InteropPlayerCommandEvent = Hosihikari.Binding.Endstone.Interop.endstone.PlayerCommandEvent;
 using InteropPlayerDeathEvent = Hosihikari.Binding.Endstone.Interop.endstone.PlayerDeathEvent;
 using InteropPlayerDropItemEvent = Hosihikari.Binding.Endstone.Interop.endstone.PlayerDropItemEvent;
+using InteropPlayerInteractActorEvent = Hosihikari.Binding.Endstone.Interop.endstone.PlayerInteractActorEvent;
 using InteropPlayerInteractEvent = Hosihikari.Binding.Endstone.Interop.endstone.PlayerInteractEvent;
 using InteropPlayerPickupItemEvent = Hosihikari.Binding.Endstone.Interop.endstone.PlayerPickupItemEvent;
 
@@ -279,6 +280,44 @@ using (var blockScope = new BindingScope())
         "player interact event rejects a disposed scope",
         Throws<InvalidOperationException>(() =>
             PlayerInteractEvent.From(InteropPlayerInteractEvent.Borrow(0x108), disposedScope)
+        )
+    );
+    Check(
+        "player interact actor event rejects null interop",
+        Throws<ArgumentNullException>(() => PlayerInteractActorEvent.From(null!, blockScope))
+    );
+
+    var interactActorEvent = PlayerInteractActorEvent.From(
+        InteropPlayerInteractActorEvent.Borrow(0x113),
+        blockScope
+    );
+    Check(
+        "player interact actor event is borrowed only",
+        !typeof(PlayerInteractActorEvent).GetInterfaces().Contains(typeof(IDisposable))
+    );
+    Check(
+        "player interact actor event bridges the handle",
+        interactActorEvent.Handle == 0x113
+    );
+    interactActorEvent.Dispose();
+    Check(
+        "player interact actor event dispose clears the handle",
+        interactActorEvent.Handle == 0
+    );
+    Check(
+        "player interact actor event Interop throws after dispose",
+        Throws<ObjectDisposedException>(() =>
+        {
+            _ = interactActorEvent.Interop;
+        })
+    );
+    Check(
+        "player interact actor event rejects a disposed scope",
+        Throws<InvalidOperationException>(() =>
+            PlayerInteractActorEvent.From(
+                InteropPlayerInteractActorEvent.Borrow(0x114),
+                disposedScope
+            )
         )
     );
     Check(

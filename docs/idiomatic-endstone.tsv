@@ -12,7 +12,7 @@ Hosihikari.Binding.Endstone.endstone.CommandSender	属性; 方法	借用版、�
 Hosihikari.Binding.Endstone.endstone.Command	属性; 方法	拥有版，Create 出拥有实例，查找得到时持共享引用；getName 折成 Name；getDescription/getUsages/getAliases/getPermissions 折成同名只读属性（自省，数组为拷贝）；asPluginCommand 折成 AsPluginCommand
 Hosihikari.Binding.Endstone.endstone.PluginCommand	属性; 方法	拥有版，Create 拷贝定义；setExecutor 保留方法；Adopt 交出原生指针换成共享 Command；getPlugin 折成 Owner
 Hosihikari.Binding.Endstone.endstone.CommandExecutor	方法	适配器环的托管执行器；工厂 Create 收 Action 处理器，trampoline 解参数并回送异常；Dispose 只断处理器与本地引用
-Hosihikari.Binding.Endstone.endstone.Event	属性; 方法	借用版、仅回调期间有效；getEventName/isAsynchronous 折成属性；TryAs* 折成 As* 方法（返回可空包装，含 AsBlockEvent/AsBlockBreak/AsBlockPlace/AsPlayerInteract/AsPlayerCommand/AsActorDeath/AsActorDamage/AsActorRemove/AsPlayerDeath/AsPlayerDropItem/AsPlayerPickupItem）
+Hosihikari.Binding.Endstone.endstone.Event	属性; 方法	借用版、仅回调期间有效；getEventName/isAsynchronous 折成属性；TryAs* 折成 As* 方法（返回可空包装，含 AsBlockEvent/AsBlockBreak/AsBlockPlace/AsPlayerInteract/AsPlayerInteractActor/AsPlayerCommand/AsActorDeath/AsActorDamage/AsActorRemove/AsPlayerDeath/AsPlayerDropItem/AsPlayerPickupItem）
 Hosihikari.Binding.Endstone.endstone.PlayerJoinEvent	属性	借用版、仅回调期间有效；getPlayer 经 AsPlayerEvent 折成 Player 属性
 Hosihikari.Binding.Endstone.endstone.PlayerQuitEvent	属性	借用版、仅回调期间有效；getPlayer 经 AsPlayerEvent 折成 Player 属性
 Hosihikari.Binding.Endstone.endstone.PlayerChatEvent	属性; 方法	借用版、仅回调期间有效；Message 可写回原生；Cancel/IsCancelled 经 ICancellable
@@ -24,6 +24,7 @@ Hosihikari.Binding.Endstone.endstone.BlockEvent	属性	借用版、仅回调期�
 Hosihikari.Binding.Endstone.endstone.BlockBreakEvent	属性; 方法	借用版、仅回调期间有效；getPlayer 与 AsBlockEvent 里的方块折成 Player/Block 属性；主手物品折成 Item（OwnedItemStack，读 getItemInMainHand 副本、调用方释放）与 ItemType（读后释放副本）；Cancel/IsCancelled 经 ICancellable
 Hosihikari.Binding.Endstone.endstone.BlockPlaceEvent	属性; 方法	借用版、仅回调期间有效；getPlayer/getBlockPlacedState/getBlockReplaced/getBlockAgainst 折成属性；主手物品折成 Item（OwnedItemStack，读 getItemInMainHand 副本、调用方释放）与 ItemType（读后释放副本）；Cancel/IsCancelled 经 ICancellable
 Hosihikari.Binding.Endstone.endstone.PlayerInteractEvent	属性; 方法	借用版、仅回调期间有效；getPlayer 折成 Player、getAction 折成原生枚举对应的 PlayerInteractAction、getBlock 折成 Block 属性（借用，hasBlock 为 false 时为 null）；getBlockFace 留作 int 的 BlockFace 属性、getClickedPosition 折成 ClickedPosition（Vector3?，释放载体分配的 Vector）；getItem 折成 Item（OwnedItemStack，原生返回副本、调用方释放）与 ItemType（读后释放副本），HasItem 经 hasItem；Cancel/IsCancelled 经 ICancellable
+Hosihikari.Binding.Endstone.endstone.PlayerInteractActorEvent	属性; 方法	借用版、仅回调期间有效；getPlayer 经 AsPlayerEvent 折成 Player；getActor 折成借用 Actor 属性；Cancel/IsCancelled 经 ICancellable
 Hosihikari.Binding.Endstone.endstone.DamageSource	属性; 方法	借用版、仅回调期间有效；getType 折成 Type；getActor/getDamagingActor 折成可空 Actor（前者是归因造成者含弹射物射手，后者是直接施加者含弹射物本身）；isIndirect 折成 IsIndirect
 Hosihikari.Binding.Endstone.endstone.ActorDeathEvent	属性	借用版、仅回调期间有效；击杀者 Actor 经 AsActorEvent<Mob>.getActor().AsActor() 折成可空 Actor；getDamageSource 折成可空 DamageSource
 Hosihikari.Binding.Endstone.endstone.ActorDamageEvent	属性; 方法	借用版、仅回调期间有效；Actor 经 AsActorEvent<Mob>.getActor() 折成可空 Mob；getDamageSource 折成可空 DamageSource；getDamage/setDamage 折成可读写 Damage；Cancel/IsCancelled 经 ICancellable
