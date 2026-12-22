@@ -28,7 +28,7 @@ Hosihikari.Binding.Endstone.endstone.DamageSource	属性; 方法	借用版、仅
 Hosihikari.Binding.Endstone.endstone.ActorDeathEvent	属性	借用版、仅回调期间有效；击杀者 Actor 经 AsActorEvent<Mob>.getActor().AsActor() 折成可空 Actor；getDamageSource 折成可空 DamageSource
 Hosihikari.Binding.Endstone.endstone.ActorDamageEvent	属性; 方法	借用版、仅回调期间有效；Actor 经 AsActorEvent<Mob>.getActor() 折成可空 Mob；getDamageSource 折成可空 DamageSource；getDamage/setDamage 折成可读写 Damage；Cancel/IsCancelled 经 ICancellable
 Hosihikari.Binding.Endstone.endstone.ActorRemoveEvent	属性	借用版、仅回调期间有效；getActor 经 AsActorEvent<Actor>.getActor() 折成可空 Actor
-Hosihikari.Binding.Endstone.endstone.PlayerDeathEvent	属性	借用版、仅回调期间有效；getPlayer 折成 Player；DamageSource 经 AsActorDeathEvent().getDamageSource() 折成可空属性；死亡消息暂留 Interop
+Hosihikari.Binding.Endstone.endstone.PlayerDeathEvent	属性	借用版、仅回调期间有效；getPlayer 折成 Player；DamageSource 经 AsActorDeathEvent().getDamageSource() 折成可空属性；死亡消息经 owned getDeathMessage() 副本折成 DeathMessage（字面文本或 Translatable 翻译键，未翻译，无消息为 null）与 DeathMessageParameters（Translatable 参数按序拷贝；Windows 按 MSVC STL 布局读取，其他平台暂为空）
 Hosihikari.Binding.Endstone.endstone.PlayerDropItemEvent	属性; 方法	借用版、仅回调期间有效；getPlayer 经 AsPlayerEvent 折成 Player；getItem 折成借用 ItemStack 属性；Cancel/IsCancelled 经 ICancellable
 Hosihikari.Binding.Endstone.endstone.PlayerPickupItemEvent	属性; 方法	借用版、仅回调期间有效；getPlayer 经 AsPlayerEvent 折成 Player；Item.getItemStack() 返回副本，折成拥有 OwnedItemStack 属性；Cancel/IsCancelled 经 ICancellable
 Hosihikari.Binding.Endstone.endstone.Plugin	属性	借用版；getName 折成名称属性；getServer/getPluginManager 留在事件注册路径内部
