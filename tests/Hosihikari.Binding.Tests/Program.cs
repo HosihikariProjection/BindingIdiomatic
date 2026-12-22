@@ -577,6 +577,21 @@ using (var messageScope = new BindingScope { Identities = new IdentityRegistry()
         "player send message rejects a null line",
         Throws<ArgumentNullException>(() => player.SendMessage(null!))
     );
+    Check(
+        "player send packet exposes binary overloads",
+        typeof(Player).GetMethod(
+            nameof(Player.SendPacket),
+            [typeof(int), typeof(ReadOnlySpan<byte>)]
+        ) is not null
+            && typeof(Player).GetMethod(
+                nameof(Player.SendPacket),
+                [typeof(int), typeof(byte[])]
+            ) is not null
+    );
+    Check(
+        "player send packet rejects a null payload",
+        Throws<ArgumentNullException>(() => player.SendPacket(1, (byte[])null!))
+    );
     player.Dispose();
     Check(
         "player send message refuses an invalidated player",
