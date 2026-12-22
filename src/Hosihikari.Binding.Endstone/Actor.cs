@@ -43,6 +43,14 @@ public sealed class Actor : IInteropBridge<InteropActor>
     /// <summary>The actor's type identifier, for example <c>minecraft:zombie</c>.</summary>
     public string Type => Interop.getType();
 
+    /// <summary>Whether the actor is sheared.</summary>
+    /// <remarks>Read through the Endstone shim; call on the server thread.</remarks>
+    public bool IsSheared => ActorStates.Read(Interop.Handle).Sheared;
+
+    /// <summary>Whether the actor is leashed.</summary>
+    /// <remarks>Read through the Endstone shim; call on the server thread.</remarks>
+    public bool IsLeashed => ActorStates.Read(Interop.Handle).Leashed;
+
     /// <summary>The dimension containing the actor.</summary>
     /// <remarks>Borrowed from the native actor; the <c>Dimension</c> remains the Interop wrapper.</remarks>
     public Dimension? Dimension => Interop.getDimension();
