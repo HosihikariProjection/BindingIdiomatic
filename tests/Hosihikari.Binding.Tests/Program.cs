@@ -16,6 +16,7 @@ using InteropPlayer = Hosihikari.Binding.Endstone.Interop.endstone.Player;
 using InteropPlayerCommandEvent = Hosihikari.Binding.Endstone.Interop.endstone.PlayerCommandEvent;
 using InteropPlayerDeathEvent = Hosihikari.Binding.Endstone.Interop.endstone.PlayerDeathEvent;
 using InteropPlayerDropItemEvent = Hosihikari.Binding.Endstone.Interop.endstone.PlayerDropItemEvent;
+using InteropPlayerInteractActorEvent = Hosihikari.Binding.Endstone.Interop.endstone.PlayerInteractActorEvent;
 using InteropPlayerInteractEvent = Hosihikari.Binding.Endstone.Interop.endstone.PlayerInteractEvent;
 using InteropPlayerPickupItemEvent = Hosihikari.Binding.Endstone.Interop.endstone.PlayerPickupItemEvent;
 
@@ -282,6 +283,44 @@ using (var blockScope = new BindingScope())
         )
     );
     Check(
+        "player interact actor event rejects null interop",
+        Throws<ArgumentNullException>(() => PlayerInteractActorEvent.From(null!, blockScope))
+    );
+
+    var interactActorEvent = PlayerInteractActorEvent.From(
+        InteropPlayerInteractActorEvent.Borrow(0x113),
+        blockScope
+    );
+    Check(
+        "player interact actor event is borrowed only",
+        !typeof(PlayerInteractActorEvent).GetInterfaces().Contains(typeof(IDisposable))
+    );
+    Check(
+        "player interact actor event bridges the handle",
+        interactActorEvent.Handle == 0x113
+    );
+    interactActorEvent.Dispose();
+    Check(
+        "player interact actor event dispose clears the handle",
+        interactActorEvent.Handle == 0
+    );
+    Check(
+        "player interact actor event Interop throws after dispose",
+        Throws<ObjectDisposedException>(() =>
+        {
+            _ = interactActorEvent.Interop;
+        })
+    );
+    Check(
+        "player interact actor event rejects a disposed scope",
+        Throws<InvalidOperationException>(() =>
+            PlayerInteractActorEvent.From(
+                InteropPlayerInteractActorEvent.Borrow(0x114),
+                disposedScope
+            )
+        )
+    );
+    Check(
         "player command event rejects null interop",
         Throws<ArgumentNullException>(() => PlayerCommandEvent.From(null!, blockScope))
     );
@@ -537,6 +576,21 @@ using (var messageScope = new BindingScope { Identities = new IdentityRegistry()
     Check(
         "player send message rejects a null line",
         Throws<ArgumentNullException>(() => player.SendMessage(null!))
+    );
+    Check(
+        "player send packet exposes binary overloads",
+        typeof(Player).GetMethod(
+            nameof(Player.SendPacket),
+            [typeof(int), typeof(ReadOnlySpan<byte>)]
+        ) is not null
+            && typeof(Player).GetMethod(
+                nameof(Player.SendPacket),
+                [typeof(int), typeof(byte[])]
+            ) is not null
+    );
+    Check(
+        "player send packet rejects a null payload",
+        Throws<ArgumentNullException>(() => player.SendPacket(1, (byte[])null!))
     );
     player.Dispose();
     Check(

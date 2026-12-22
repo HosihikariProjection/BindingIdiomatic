@@ -161,6 +161,19 @@ public sealed class Player : IInteropBridge<InteropPlayer>
     public void SendPacket(int packetId, string payload) =>
         Interop.sendPacket(packet_id: packetId, payload);
 
+    /// <summary>Sends a raw packet with a binary payload to the player.</summary>
+    /// <remarks>The bytes are passed through unchanged, without UTF-8 text encoding.</remarks>
+    public void SendPacket(int packetId, ReadOnlySpan<byte> payload) =>
+        Interop.sendPacket(packet_id: packetId, payload);
+
+    /// <summary>Sends a raw packet with a binary payload to the player.</summary>
+    /// <remarks>The bytes are passed through unchanged, without UTF-8 text encoding.</remarks>
+    public void SendPacket(int packetId, byte[] payload)
+    {
+        ArgumentNullException.ThrowIfNull(payload);
+        Interop.sendPacket(packet_id: packetId, payload);
+    }
+
     /// <summary>Sends a popup to the player.</summary>
     public void SendPopup(string message) => Interop.sendPopup(message);
 
