@@ -2,7 +2,7 @@ using InteropActorDamageEvent = global::Hosihikari.Binding.Endstone.Interop.ends
 
 namespace Hosihikari.Binding.Endstone;
 
-/// <summary>A non-player mob is taking damage.</summary>
+/// <summary>A mob is taking damage.</summary>
 /// <remarks>
 /// A callback-scoped borrowed view: it is valid only for the handler that received it. The mob
 /// and damage source it exposes are borrowed from the event as well. Cancelling asks the carrier

@@ -79,6 +79,18 @@ public sealed class Event : IInteropBridge<InteropEvent>
             ? PlayerInteractActorEvent.From(value, _scope)
             : null;
 
+    /// <summary>The event as a player-respawn event, or <see langword="null"/> for another type.</summary>
+    public PlayerRespawnEvent? AsPlayerRespawn() =>
+        Interop.TryAsPlayerRespawnEvent() is { } value
+            ? PlayerRespawnEvent.From(value, _scope)
+            : null;
+
+    /// <summary>The event as a player-game-mode-change event, or <see langword="null"/> for another type.</summary>
+    public PlayerGameModeChangeEvent? AsPlayerGameModeChange() =>
+        Interop.TryAsPlayerGameModeChangeEvent() is { } value
+            ? PlayerGameModeChangeEvent.From(value, _scope)
+            : null;
+
     /// <summary>The event as an actor-death event, or <see langword="null"/> for another type.</summary>
     public ActorDeathEvent? AsActorDeath() =>
         Interop.TryAsActorDeathEvent() is { } value ? ActorDeathEvent.From(value, _scope) : null;
