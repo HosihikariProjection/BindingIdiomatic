@@ -11,7 +11,7 @@ internal enum SignStatus
     InternalError = 6,
 }
 
-/// <summary>The native sign read, behind a seam for tests.</summary>
+/// <summary>The native sign read/write, behind a seam for tests.</summary>
 internal interface ISignBridge
 {
     SignStatus Read(
@@ -21,6 +21,15 @@ internal interface ISignBridge
         int z,
         out string[] frontLines,
         out string[] backLines
+    );
+
+    SignStatus Write(
+        string world,
+        int x,
+        int y,
+        int z,
+        string[] frontLines,
+        string[] backLines
     );
 
     string? LastError();
