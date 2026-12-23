@@ -1209,6 +1209,12 @@ Check(
         && typeof(PlayerInteractActorEvent).GetProperty(nameof(PlayerInteractActorEvent.ItemType))
             is { CanRead: true, CanWrite: false }
 );
+Check(
+    "actor exposes name-tag visibility as read-only properties",
+    typeof(Actor).GetProperty(nameof(Actor.IsNameTagVisible)) is { CanRead: true, CanWrite: false }
+        && typeof(Actor).GetProperty(nameof(Actor.IsNameTagAlwaysVisible))
+            is { CanRead: true, CanWrite: false }
+);
 
 Console.WriteLine(failures == 0 ? "OK" : $"{failures} failure(s)");
 return failures == 0 ? 0 : 1;

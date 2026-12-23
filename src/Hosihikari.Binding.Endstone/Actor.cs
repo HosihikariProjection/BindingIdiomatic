@@ -43,6 +43,12 @@ public sealed class Actor : IInteropBridge<InteropActor>
     /// <summary>The actor's type identifier, for example <c>minecraft:zombie</c>.</summary>
     public string Type => Interop.getType();
 
+    /// <summary>Whether the actor's name tag is visible.</summary>
+    public bool IsNameTagVisible => Interop.isNameTagVisible();
+
+    /// <summary>Whether the actor's name tag is always visible.</summary>
+    public bool IsNameTagAlwaysVisible => Interop.isNameTagAlwaysVisible();
+
     /// <summary>Whether the actor is sheared.</summary>
     /// <remarks>Read through the Endstone shim; call on the server thread.</remarks>
     public bool IsSheared => ActorStates.Read(Interop.Handle).Sheared;
