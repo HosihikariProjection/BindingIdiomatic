@@ -1013,6 +1013,349 @@ using (var messageScope = new BindingScope { Identities = new IdentityRegistry()
     }
 }
 
+// Endstone entity containers: the wrapper normalizes the container type, validates the slot,
+// forwards the request, reports the actual change and maps shim failures to exceptions.
+{
+    var fakeEntityContainers = new FakeEntityContainerWriteBridge();
+    EntityContainers.BridgeOverride = fakeEntityContainers;
+    try
+    {
+        Check(
+            "entity containers add rejects a null world",
+            Throws<ArgumentNullException>(() =>
+                EntityContainers.Add(
+                    null!,
+                    1,
+                    2,
+                    3,
+                    "minecraft:armor_stand",
+                    0,
+                    "minecraft:dirt",
+                    1
+                )
+            )
+        );
+        Check(
+            "entity containers add rejects a null container type",
+            Throws<ArgumentNullException>(() =>
+                EntityContainers.Add("Overworld", 1, 2, 3, null!, 0, "minecraft:dirt", 1)
+            )
+        );
+        Check(
+            "entity containers add rejects a null item type",
+            Throws<ArgumentNullException>(() =>
+                EntityContainers.Add(
+                    "Overworld",
+                    1,
+                    2,
+                    3,
+                    "minecraft:armor_stand",
+                    0,
+                    null!,
+                    1
+                )
+            )
+        );
+        Check(
+            "entity containers add rejects an empty world",
+            Throws<ArgumentException>(() =>
+                EntityContainers.Add("", 1, 2, 3, "minecraft:armor_stand", 0, "minecraft:dirt", 1)
+            )
+        );
+        Check(
+            "entity containers remove rejects an empty container type",
+            Throws<ArgumentException>(() =>
+                EntityContainers.Remove(
+                    "Overworld",
+                    1,
+                    2,
+                    3,
+                    " ",
+                    0,
+                    "minecraft:dirt",
+                    1
+                )
+            )
+        );
+        Check(
+            "entity containers remove rejects an empty item type",
+            Throws<ArgumentException>(() =>
+                EntityContainers.Remove(
+                    "Overworld",
+                    1,
+                    2,
+                    3,
+                    "minecraft:armor_stand",
+                    0,
+                    " ",
+                    1
+                )
+            )
+        );
+        Check(
+            "entity containers add rejects a negative amount",
+            Throws<ArgumentOutOfRangeException>(() =>
+                EntityContainers.Add(
+                    "Overworld",
+                    1,
+                    2,
+                    3,
+                    "minecraft:armor_stand",
+                    0,
+                    "minecraft:dirt",
+                    -1
+                )
+            )
+        );
+        Check(
+            "entity containers rejects an armor stand slot outside zero through five",
+            Throws<ArgumentOutOfRangeException>(() =>
+                EntityContainers.Add(
+                    "Overworld",
+                    1,
+                    2,
+                    3,
+                    "armor_stand",
+                    6,
+                    "minecraft:dirt",
+                    1
+                )
+            )
+        );
+        Check(
+            "entity containers rejects an item frame slot other than zero",
+            Throws<ArgumentOutOfRangeException>(() =>
+                EntityContainers.Remove(
+                    "Overworld",
+                    1,
+                    2,
+                    3,
+                    "minecraft:glow_item_frame",
+                    1,
+                    "minecraft:dirt",
+                    1
+                )
+            )
+        );
+        Check(
+            "entity containers rejects an unknown container type",
+            Throws<ArgumentException>(() =>
+                EntityContainers.Add(
+                    "Overworld",
+                    1,
+                    2,
+                    3,
+                    "minecraft:chest",
+                    0,
+                    "minecraft:dirt",
+                    1
+                )
+            )
+        );
+        Check("entity containers validation skips the bridge", fakeEntityContainers.Calls == 0);
+
+        fakeEntityContainers.NextAddStatus = EntityContainerWriteStatus.Ok;
+        fakeEntityContainers.NextAddChanged = 1;
+        var containerAdded = EntityContainers.Add(
+            "Overworld",
+            -88,
+            101,
+            9,
+            "armor_stand",
+            3,
+            "minecraft:iron_helmet",
+            1
+        );
+        Check("entity containers add returns the actual change", containerAdded == 1);
+        Check(
+            "entity containers add normalizes the container type and forwards its arguments",
+            fakeEntityContainers.Matches(
+                "Overworld",
+                -88,
+                101,
+                9,
+                "minecraft:armor_stand",
+                3,
+                "minecraft:iron_helmet",
+                1
+            )
+        );
+
+        fakeEntityContainers.NextRemoveStatus = EntityContainerWriteStatus.Ok;
+        fakeEntityContainers.NextRemoveChanged = 1;
+        var containerRemoved = EntityContainers.Remove(
+            "TheEnd",
+            1,
+            2,
+            3,
+            "minecraft:glow_item_frame",
+            0,
+            "dirt",
+            2
+        );
+        Check("entity containers remove returns the actual change", containerRemoved == 1);
+        Check(
+            "entity containers remove forwards its arguments",
+            fakeEntityContainers.Matches(
+                "TheEnd",
+                1,
+                2,
+                3,
+                "minecraft:glow_item_frame",
+                0,
+                "dirt",
+                2
+            )
+        );
+
+        var errorReads = fakeEntityContainers.LastErrorCalls;
+        fakeEntityContainers.NextRemoveStatus = EntityContainerWriteStatus.NotFound;
+        fakeEntityContainers.LastErrorText = "The position has no armor stand.";
+        Check(
+            "entity containers missing target returns zero",
+            EntityContainers.Remove(
+                "Overworld",
+                0,
+                64,
+                0,
+                "minecraft:armor_stand",
+                0,
+                "minecraft:dirt",
+                8
+            ) == 0
+        );
+        Check(
+            "entity containers missing target does not read the error",
+            fakeEntityContainers.LastErrorCalls == errorReads
+        );
+
+        fakeEntityContainers.NextAddStatus = EntityContainerWriteStatus.InvalidArgument;
+        fakeEntityContainers.LastErrorText = "item type minecraft:air is not allowed";
+        Check(
+            "entity containers invalid argument throws",
+            ThrowsContaining<ArgumentException>(
+                () =>
+                    EntityContainers.Add(
+                        "Overworld",
+                        0,
+                        64,
+                        0,
+                        "minecraft:item_frame",
+                        0,
+                        "minecraft:air",
+                        1
+                    ),
+                "minecraft:air"
+            )
+        );
+
+        fakeEntityContainers.NextRemoveStatus = EntityContainerWriteStatus.UnknownWorld;
+        fakeEntityContainers.LastErrorText = "no dimension named Nowhere";
+        Check(
+            "entity containers unknown world throws with the world and detail",
+            ThrowsContaining<ArgumentException>(
+                () =>
+                    EntityContainers.Remove(
+                        "Nowhere",
+                        0,
+                        64,
+                        0,
+                        "minecraft:armor_stand",
+                        0,
+                        "minecraft:dirt",
+                        1
+                    ),
+                "Nowhere",
+                "no dimension named Nowhere"
+            )
+        );
+
+        fakeEntityContainers.NextAddStatus = EntityContainerWriteStatus.UnknownItem;
+        fakeEntityContainers.LastErrorText = "unknown item type minecraft:nope";
+        Check(
+            "entity containers unknown item throws with the item and detail",
+            ThrowsContaining<ArgumentException>(
+                () =>
+                    EntityContainers.Add(
+                        "Overworld",
+                        0,
+                        64,
+                        0,
+                        "minecraft:armor_stand",
+                        0,
+                        "minecraft:nope",
+                        1
+                    ),
+                "minecraft:nope"
+            )
+        );
+
+        fakeEntityContainers.NextRemoveStatus = EntityContainerWriteStatus.WrongThread;
+        fakeEntityContainers.LastErrorText = "not the server thread";
+        Check(
+            "entity containers wrong thread throws with the detail",
+            ThrowsContaining<InvalidOperationException>(
+                () =>
+                    EntityContainers.Remove(
+                        "Overworld",
+                        0,
+                        64,
+                        0,
+                        "minecraft:item_frame",
+                        0,
+                        "minecraft:dirt",
+                        1
+                    ),
+                "not the server thread"
+            )
+        );
+
+        fakeEntityContainers.NextAddStatus = EntityContainerWriteStatus.InternalError;
+        fakeEntityContainers.LastErrorText = "native failure detail";
+        Check(
+            "entity containers internal error throws with the detail",
+            ThrowsContaining<InvalidOperationException>(
+                () =>
+                    EntityContainers.Add(
+                        "Overworld",
+                        0,
+                        64,
+                        0,
+                        "minecraft:item_frame",
+                        0,
+                        "minecraft:dirt",
+                        1
+                    ),
+                "native failure detail"
+            )
+        );
+
+        fakeEntityContainers.NextAddStatus = (EntityContainerWriteStatus)99;
+        fakeEntityContainers.LastErrorText = null;
+        Check(
+            "entity containers unknown status throws with the status",
+            ThrowsContaining<InvalidOperationException>(
+                () =>
+                    EntityContainers.Add(
+                        "Overworld",
+                        0,
+                        64,
+                        0,
+                        "minecraft:item_frame",
+                        0,
+                        "minecraft:dirt",
+                        1
+                    ),
+                "99"
+            )
+        );
+    }
+    finally
+    {
+        EntityContainers.BridgeOverride = null;
+    }
+}
+
 // Endstone actor state flags: the wrapper forwards the native handle through the shim seam,
 // reads both flags, and maps shim failures to exceptions.
 {
@@ -1370,6 +1713,107 @@ sealed class FakeBlockInventoryBridge : IBlockInventoryBridge
         _x = x;
         _y = y;
         _z = z;
+        _itemType = itemType;
+        _amount = amount;
+    }
+}
+
+sealed class FakeEntityContainerWriteBridge : IEntityContainerWriteBridge
+{
+    public EntityContainerWriteStatus NextAddStatus { get; set; }
+    public int NextAddChanged { get; set; }
+    public EntityContainerWriteStatus NextRemoveStatus { get; set; }
+    public int NextRemoveChanged { get; set; }
+    public string? LastErrorText { get; set; }
+    public int Calls { get; private set; }
+    public int LastErrorCalls { get; private set; }
+
+    private string? _world;
+    private int _x;
+    private int _y;
+    private int _z;
+    private string? _containerType;
+    private int _slot;
+    private string? _itemType;
+    private int _amount;
+
+    public EntityContainerWriteStatus Add(
+        string world,
+        int x,
+        int y,
+        int z,
+        string containerType,
+        int slot,
+        string itemType,
+        int amount,
+        out int changed
+    )
+    {
+        Record(world, x, y, z, containerType, slot, itemType, amount);
+        changed = NextAddChanged;
+        return NextAddStatus;
+    }
+
+    public EntityContainerWriteStatus Remove(
+        string world,
+        int x,
+        int y,
+        int z,
+        string containerType,
+        int slot,
+        string itemType,
+        int amount,
+        out int changed
+    )
+    {
+        Record(world, x, y, z, containerType, slot, itemType, amount);
+        changed = NextRemoveChanged;
+        return NextRemoveStatus;
+    }
+
+    public string? LastError()
+    {
+        LastErrorCalls++;
+        return LastErrorText;
+    }
+
+    public bool Matches(
+        string world,
+        int x,
+        int y,
+        int z,
+        string containerType,
+        int slot,
+        string itemType,
+        int amount
+    ) =>
+        _world == world
+        && _x == x
+        && _y == y
+        && _z == z
+        && _containerType == containerType
+        && _slot == slot
+        && _itemType == itemType
+        && _amount == amount;
+
+    private void Record(
+        string world,
+        int x,
+        int y,
+        int z,
+        string containerType,
+        int slot,
+        string itemType,
+        int amount
+    )
+    {
+        Calls++;
+        _world = world;
+        _x = x;
+        _y = y;
+        _z = z;
+        _containerType = containerType;
+        _slot = slot;
         _itemType = itemType;
         _amount = amount;
     }
