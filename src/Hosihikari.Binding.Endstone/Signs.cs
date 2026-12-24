@@ -1,11 +1,11 @@
 namespace Hosihikari.Binding.Endstone;
 
-/// <summary>Reads and writes the text on both faces of a sign block.</summary>
+/// <summary>Reads and writes the text and decoration on both faces of a sign block.</summary>
 /// <remarks>
 /// <para>
-/// The block is resolved by dimension name and block coordinates. Reads copy both text faces of
-/// its sign block entity out without changing it; writes replace all four lines of both faces in
-/// one call.
+/// The block is resolved by dimension name and block coordinates. Reads copy both text faces and
+/// the sign's decoration out without changing it; writes replace all four lines of both faces
+/// (and optionally the decoration) in one call.
 /// </para>
 /// <para>
 /// Call these methods on the server thread. World names are <c>Overworld</c>, <c>Nether</c> and
@@ -40,10 +40,10 @@ public static class Signs
         }
 
         var bridge = BridgeOverride ?? ResolveBridge();
-        var status = bridge.Read(world, x, y, z, out var frontLines, out var backLines);
+        var status = bridge.Read(world, x, y, z, out var frontLines, out var backLines, out var decoration);
         return status switch
         {
-            SignStatus.Ok => new SignText(frontLines, backLines),
+            SignStatus.Ok => new SignText(frontLines, backLines, decoration),
             SignStatus.NotSign => null,
             _ => throw Failure(status, world, bridge.LastError(), "read"),
         };
@@ -87,7 +87,61 @@ public static class Signs
         var front = ValidateLines(frontLines, nameof(frontLines));
         var back = ValidateLines(backLines, nameof(backLines));
         var bridge = BridgeOverride ?? ResolveBridge();
-        var status = bridge.Write(world, x, y, z, front, back);
+        var status = bridge.Write(world, x, y, z, front, back, decoration: null);
+        return status switch
+        {
+            SignStatus.Ok => true,
+            SignStatus.NotSign => false,
+            _ => throw Failure(status, world, bridge.LastError(), "write"),
+        };
+    }
+
+    /// <summary>
+    /// Replaces both text faces and the decoration of the sign at the given block in one call.
+    /// </summary>
+    /// <param name="world">The dimension name.</param>
+    /// <param name="x">The block x coordinate.</param>
+    /// <param name="y">The block y coordinate.</param>
+    /// <param name="z">The block z coordinate.</param>
+    /// <param name="frontLines">Exactly four lines for the front face; empty strings clear rows.</param>
+    /// <param name="backLines">Exactly four lines for the back face; empty strings clear rows.</param>
+    /// <param name="decoration">The text colors, glow flags and waxed state for both faces.</param>
+    /// <returns>
+    /// <see langword="true"/> when both faces and the decoration were written;
+    /// <see langword="false"/> when the block is not a sign or has no sign block entity.
+    /// </returns>
+    /// <exception cref="ArgumentNullException">
+    /// The world, a line list or the decoration is null.
+    /// </exception>
+    /// <exception cref="ArgumentException">
+    /// The world is empty, the world is unknown, the block position is not valid, either list does
+    /// not contain exactly four non-null lines without line breaks or NUL characters, or the text
+    /// is too large for the sign block entity.
+    /// </exception>
+    /// <exception cref="InvalidOperationException">
+    /// Called off the server thread, or the native write failed.
+    /// </exception>
+    public static bool TryWrite(
+        string world,
+        int x,
+        int y,
+        int z,
+        IReadOnlyList<string> frontLines,
+        IReadOnlyList<string> backLines,
+        SignDecoration decoration
+    )
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        if (string.IsNullOrWhiteSpace(world))
+        {
+            throw new ArgumentException("The world name cannot be empty.", nameof(world));
+        }
+
+        ArgumentNullException.ThrowIfNull(decoration);
+        var front = ValidateLines(frontLines, nameof(frontLines));
+        var back = ValidateLines(backLines, nameof(backLines));
+        var bridge = BridgeOverride ?? ResolveBridge();
+        var status = bridge.Write(world, x, y, z, front, back, decoration);
         return status switch
         {
             SignStatus.Ok => true,

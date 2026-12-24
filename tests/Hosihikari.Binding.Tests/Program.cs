@@ -1440,12 +1440,29 @@ using (var messageScope = new BindingScope { Identities = new IdentityRegistry()
         fakeSigns.NextStatus = SignStatus.Ok;
         fakeSigns.FrontLines = ["top", "", "third", "bottom"];
         fakeSigns.BackLines = ["back top", "back 2", "", "back 4"];
+        fakeSigns.Decoration = new SignDecoration(0x112233, 0x445566, true, false, true);
         var signText = Signs.TryRead("Overworld", -87, 101, 8);
         Check(
             "signs read returns both faces",
             signText is not null
                 && signText.FrontLines is ["top", "", "third", "bottom"]
                 && signText.BackLines is ["back top", "back 2", "", "back 4"]
+        );
+        Check(
+            "signs read returns the decoration on both faces",
+            signText!.Decoration is
+            {
+                FrontColor: 0x112233,
+                BackColor: 0x445566,
+                FrontGlowing: true,
+                BackGlowing: false,
+                Waxed: true,
+            }
+                && signText.FrontColor == 0x112233
+                && signText.BackColor == 0x445566
+                && signText.FrontGlowing
+                && !signText.BackGlowing
+                && signText.Waxed
         );
         Check(
             "signs read forwards its arguments",
@@ -1618,6 +1635,10 @@ using (var messageScope = new BindingScope { Identities = new IdentityRegistry()
             fakeSigns.LastWrittenFrontLines is ["top", "", "third", "bottom"]
                 && fakeSigns.LastWrittenBackLines is ["back top", "back 2", "", "back 4"]
         );
+        Check(
+            "sign text-only write preserves the existing decoration",
+            !fakeSigns.LastWriteCarriedDecoration && fakeSigns.LastWrittenDecoration is null
+        );
         front[0] = "mutated";
         Check(
             "sign write copies the front lines before the call",
@@ -1632,6 +1653,102 @@ using (var messageScope = new BindingScope { Identities = new IdentityRegistry()
             fakeSigns.LastWrittenFrontLines is ["", "", "", ""]
                 && fakeSigns.LastWrittenBackLines is ["", "", "", ""]
         );
+
+        var decoration = new SignDecoration(0xAA0000, 0x00BB00, true, true, true);
+        string[] decoratedFront = ["red", "", "", ""];
+        string[] decoratedBack = ["", "green", "", ""];
+        Check(
+            "sign write decorated returns true",
+            Signs.TryWrite(
+                "Overworld",
+                -87,
+                101,
+                8,
+                decoratedFront,
+                decoratedBack,
+                decoration
+            )
+        );
+        Check(
+            "sign write decorated forwards its arguments",
+            fakeSigns.Matches("Overworld", -87, 101, 8)
+                && fakeSigns.LastWrittenFrontLines is ["red", "", "", ""]
+                && fakeSigns.LastWrittenBackLines is ["", "green", "", ""]
+        );
+        Check(
+            "sign write decorated forwards the decoration",
+            fakeSigns.LastWriteCarriedDecoration
+                && fakeSigns.LastWrittenDecoration is
+                {
+                    FrontColor: 0xAA0000,
+                    BackColor: 0x00BB00,
+                    FrontGlowing: true,
+                    BackGlowing: true,
+                    Waxed: true,
+                }
+        );
+        var validationCalls = fakeSigns.Calls;
+        Check(
+            "sign write rejects a null decoration",
+            Throws<ArgumentNullException>(() =>
+                Signs.TryWrite("Overworld", 1, 2, 3, empty, empty, null!)
+            )
+        );
+        Check(
+            "sign write null decoration skips the bridge",
+            fakeSigns.Calls == validationCalls
+        );
+        Check(
+            "sign decoration defaults to black, unglowing and unwaxed",
+            SignDecoration.Default is
+            {
+                FrontColor: 0,
+                BackColor: 0,
+                FrontGlowing: false,
+                BackGlowing: false,
+                Waxed: false,
+            }
+        );
+        Check(
+            "sign decoration rejects an out-of-range front color",
+            Throws<ArgumentOutOfRangeException>(() => new SignDecoration(frontColor: -1))
+        );
+        Check(
+            "sign decoration rejects an out-of-range back color",
+            Throws<ArgumentOutOfRangeException>(() =>
+                new SignDecoration(backColor: SignDecoration.MaxColor + 1)
+            )
+        );
+        var defaultSignText = new SignText(empty, empty);
+        Check(
+            "sign text defaults to the default decoration",
+            ReferenceEquals(defaultSignText.Decoration, SignDecoration.Default)
+                && defaultSignText is
+                {
+                    FrontColor: 0,
+                    BackColor: 0,
+                    FrontGlowing: false,
+                    BackGlowing: false,
+                    Waxed: false,
+                }
+        );
+        var decoratedSignText = new SignText(empty, empty, decoration);
+        Check(
+            "sign text exposes the decoration and its fields",
+            decoratedSignText.Decoration == decoration
+                && decoratedSignText.FrontColor == 0xAA0000
+                && decoratedSignText.BackColor == 0x00BB00
+                && decoratedSignText.FrontGlowing
+                && decoratedSignText.BackGlowing
+                && decoratedSignText.Waxed
+        );
+        fakeSigns.NextStatus = SignStatus.NotSign;
+        fakeSigns.LastErrorText = "not a sign";
+        Check(
+            "sign write decorated non-sign returns false",
+            !Signs.TryWrite("Overworld", 0, 64, 0, empty, empty, decoration)
+        );
+        fakeSigns.NextStatus = SignStatus.Ok;
 
         var errorWrites = fakeSigns.LastErrorCalls;
         fakeSigns.NextStatus = SignStatus.NotSign;
@@ -2008,9 +2125,12 @@ sealed class FakeSignBridge : ISignBridge
     public SignStatus NextStatus { get; set; }
     public string[] FrontLines { get; set; } = ["", "", "", ""];
     public string[] BackLines { get; set; } = ["", "", "", ""];
+    public SignDecoration Decoration { get; set; } = SignDecoration.Default;
     public string? LastErrorText { get; set; }
     public string[] LastWrittenFrontLines { get; private set; } = [];
     public string[] LastWrittenBackLines { get; private set; } = [];
+    public SignDecoration? LastWrittenDecoration { get; private set; }
+    public bool LastWriteCarriedDecoration { get; private set; }
     public int Calls { get; private set; }
     public int LastErrorCalls { get; private set; }
 
@@ -2025,7 +2145,8 @@ sealed class FakeSignBridge : ISignBridge
         int y,
         int z,
         out string[] frontLines,
-        out string[] backLines
+        out string[] backLines,
+        out SignDecoration decoration
     )
     {
         Calls++;
@@ -2035,6 +2156,7 @@ sealed class FakeSignBridge : ISignBridge
         _z = z;
         frontLines = FrontLines;
         backLines = BackLines;
+        decoration = Decoration;
         return NextStatus;
     }
 
@@ -2044,7 +2166,8 @@ sealed class FakeSignBridge : ISignBridge
         int y,
         int z,
         string[] frontLines,
-        string[] backLines
+        string[] backLines,
+        SignDecoration? decoration
     )
     {
         Calls++;
@@ -2054,6 +2177,8 @@ sealed class FakeSignBridge : ISignBridge
         _z = z;
         LastWrittenFrontLines = frontLines;
         LastWrittenBackLines = backLines;
+        LastWrittenDecoration = decoration;
+        LastWriteCarriedDecoration = decoration is not null;
         return NextStatus;
     }
 
