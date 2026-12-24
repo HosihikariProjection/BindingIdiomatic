@@ -91,6 +91,36 @@ public sealed class Event : IInteropBridge<InteropEvent>
             ? PlayerGameModeChangeEvent.From(value, _scope)
             : null;
 
+    /// <summary>The event as a player-kick event, or <see langword="null"/> for another type.</summary>
+    public PlayerKickEvent? AsPlayerKick() =>
+        Interop.TryAsPlayerKickEvent() is { } value ? PlayerKickEvent.From(value, _scope) : null;
+
+    /// <summary>The event as a player-login event, or <see langword="null"/> for another type.</summary>
+    public PlayerLoginEvent? AsPlayerLogin() =>
+        Interop.TryAsPlayerLoginEvent() is { } value ? PlayerLoginEvent.From(value, _scope) : null;
+
+    /// <summary>The event as a player-move event, or <see langword="null"/> for another type.</summary>
+    public PlayerMoveEvent? AsPlayerMove() =>
+        Interop.TryAsPlayerMoveEvent() is { } value ? PlayerMoveEvent.From(value, _scope) : null;
+
+    /// <summary>The event as a player-teleport event, or <see langword="null"/> for another type.</summary>
+    public PlayerTeleportEvent? AsPlayerTeleport() =>
+        Interop.TryAsPlayerTeleportEvent() is { } value
+            ? PlayerTeleportEvent.From(value, _scope)
+            : null;
+
+    /// <summary>The event as a player-item-held event, or <see langword="null"/> for another type.</summary>
+    public PlayerItemHeldEvent? AsPlayerItemHeld() =>
+        Interop.TryAsPlayerItemHeldEvent() is { } value
+            ? PlayerItemHeldEvent.From(value, _scope)
+            : null;
+
+    /// <summary>The event as a player-item-consume event, or <see langword="null"/> for another type.</summary>
+    public PlayerItemConsumeEvent? AsPlayerItemConsume() =>
+        Interop.TryAsPlayerItemConsumeEvent() is { } value
+            ? PlayerItemConsumeEvent.From(value, _scope)
+            : null;
+
     /// <summary>The event as an actor-death event, or <see langword="null"/> for another type.</summary>
     public ActorDeathEvent? AsActorDeath() =>
         Interop.TryAsActorDeathEvent() is { } value ? ActorDeathEvent.From(value, _scope) : null;
