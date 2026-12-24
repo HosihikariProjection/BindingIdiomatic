@@ -20,7 +20,8 @@ internal interface ISignBridge
         int y,
         int z,
         out string[] frontLines,
-        out string[] backLines
+        out string[] backLines,
+        out SignDecoration decoration
     );
 
     SignStatus Write(
@@ -29,7 +30,8 @@ internal interface ISignBridge
         int y,
         int z,
         string[] frontLines,
-        string[] backLines
+        string[] backLines,
+        SignDecoration? decoration
     );
 
     string? LastError();

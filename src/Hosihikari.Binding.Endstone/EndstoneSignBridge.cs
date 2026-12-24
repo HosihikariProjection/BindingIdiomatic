@@ -18,9 +18,22 @@ internal sealed unsafe class EndstoneSignBridge : ISignBridge
 
     private const string ReadExport = "hosihikari_endstone_sign_read";
     private const string WriteExport = "hosihikari_endstone_sign_write";
+    private const string ReadDecorationExport = "hosihikari_endstone_sign_read_decoration";
+    private const string WriteDecorationExport = "hosihikari_endstone_sign_write_decoration";
     private const string LastErrorExport = "hosihikari_endstone_sign_last_error";
 
     private const int MaxPayloadBytes = 1 << 20;
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct NativeSignDecoration
+    {
+        public uint FrontColor;
+        public uint BackColor;
+        public byte FrontGlowing;
+        public byte BackGlowing;
+        public byte Waxed;
+        public byte Reserved;
+    }
 
     private readonly nint _library;
     private readonly delegate* unmanaged[Cdecl]<
@@ -36,6 +49,26 @@ internal sealed unsafe class EndstoneSignBridge : ISignBridge
     > _read;
     private readonly delegate* unmanaged[Cdecl]<byte*, nuint, int, int, int, byte*, nuint, int>
         _write;
+    private readonly delegate* unmanaged[Cdecl]<
+        byte*,
+        nuint,
+        int,
+        int,
+        int,
+        NativeSignDecoration*,
+        int
+    > _readDecoration;
+    private readonly delegate* unmanaged[Cdecl]<
+        byte*,
+        nuint,
+        int,
+        int,
+        int,
+        NativeSignDecoration*,
+        byte*,
+        nuint,
+        int
+    > _writeDecoration;
     private readonly delegate* unmanaged[Cdecl]<nint> _lastError;
 
     internal EndstoneSignBridge(string shimPath)
@@ -55,6 +88,28 @@ internal sealed unsafe class EndstoneSignBridge : ISignBridge
             NativeLibrary.GetExport(_library, ReadExport);
         _write = (delegate* unmanaged[Cdecl]<byte*, nuint, int, int, int, byte*, nuint, int>)
             NativeLibrary.GetExport(_library, WriteExport);
+        _readDecoration = (delegate* unmanaged[Cdecl]<
+            byte*,
+            nuint,
+            int,
+            int,
+            int,
+            NativeSignDecoration*,
+            int
+        >)
+            NativeLibrary.GetExport(_library, ReadDecorationExport);
+        _writeDecoration = (delegate* unmanaged[Cdecl]<
+            byte*,
+            nuint,
+            int,
+            int,
+            int,
+            NativeSignDecoration*,
+            byte*,
+            nuint,
+            int
+        >)
+            NativeLibrary.GetExport(_library, WriteDecorationExport);
         _lastError = (delegate* unmanaged[Cdecl]<nint>)
             NativeLibrary.GetExport(_library, LastErrorExport);
     }
@@ -65,11 +120,13 @@ internal sealed unsafe class EndstoneSignBridge : ISignBridge
         int y,
         int z,
         out string[] frontLines,
-        out string[] backLines
+        out string[] backLines,
+        out SignDecoration decoration
     )
     {
         frontLines = [];
         backLines = [];
+        decoration = SignDecoration.Default;
         var worldBytes = Encoding.UTF8.GetBytes(world);
         nuint required = 0;
         SignStatus status;
@@ -118,9 +175,50 @@ internal sealed unsafe class EndstoneSignBridge : ISignBridge
             return SignStatus.InternalError;
         }
 
-        return TryParse(payload, (int)length, out frontLines, out backLines)
-            ? SignStatus.Ok
-            : SignStatus.InternalError;
+        if (!TryParse(payload, (int)length, out frontLines, out backLines))
+        {
+            return SignStatus.InternalError;
+        }
+
+        NativeSignDecoration nativeDecoration = default;
+        SignStatus decorationStatus;
+        fixed (byte* worldPointer = worldBytes)
+        {
+            decorationStatus = (SignStatus)
+                _readDecoration(
+                    worldPointer,
+                    (nuint)worldBytes.Length,
+                    x,
+                    y,
+                    z,
+                    &nativeDecoration
+                );
+        }
+
+        if (decorationStatus != SignStatus.Ok)
+        {
+            return decorationStatus;
+        }
+
+        if (
+            nativeDecoration.FrontColor > SignDecoration.MaxColor
+            || nativeDecoration.BackColor > SignDecoration.MaxColor
+            || nativeDecoration.FrontGlowing > 1
+            || nativeDecoration.BackGlowing > 1
+            || nativeDecoration.Waxed > 1
+        )
+        {
+            return SignStatus.InternalError;
+        }
+
+        decoration = new SignDecoration(
+            (int)nativeDecoration.FrontColor,
+            (int)nativeDecoration.BackColor,
+            nativeDecoration.FrontGlowing != 0,
+            nativeDecoration.BackGlowing != 0,
+            nativeDecoration.Waxed != 0
+        );
+        return SignStatus.Ok;
     }
 
     public SignStatus Write(
@@ -129,7 +227,8 @@ internal sealed unsafe class EndstoneSignBridge : ISignBridge
         int y,
         int z,
         string[] frontLines,
-        string[] backLines
+        string[] backLines,
+        SignDecoration? decoration
     )
     {
         var payload = EncodeLines(frontLines, backLines);
@@ -139,16 +238,44 @@ internal sealed unsafe class EndstoneSignBridge : ISignBridge
         }
 
         var worldBytes = Encoding.UTF8.GetBytes(world);
+        if (decoration is null)
+        {
+            fixed (byte* worldPointer = worldBytes)
+            fixed (byte* payloadPointer = payload)
+            {
+                return (SignStatus)
+                    _write(
+                        worldPointer,
+                        (nuint)worldBytes.Length,
+                        x,
+                        y,
+                        z,
+                        payloadPointer,
+                        (nuint)payload.Length
+                    );
+            }
+        }
+
+        var nativeDecoration = new NativeSignDecoration
+        {
+            FrontColor = (uint)decoration.FrontColor,
+            BackColor = (uint)decoration.BackColor,
+            FrontGlowing = decoration.FrontGlowing ? (byte)1 : (byte)0,
+            BackGlowing = decoration.BackGlowing ? (byte)1 : (byte)0,
+            Waxed = decoration.Waxed ? (byte)1 : (byte)0,
+            Reserved = 0,
+        };
         fixed (byte* worldPointer = worldBytes)
         fixed (byte* payloadPointer = payload)
         {
             return (SignStatus)
-                _write(
+                _writeDecoration(
                     worldPointer,
                     (nuint)worldBytes.Length,
                     x,
                     y,
                     z,
+                    &nativeDecoration,
                     payloadPointer,
                     (nuint)payload.Length
                 );
