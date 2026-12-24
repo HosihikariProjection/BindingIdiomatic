@@ -3,7 +3,7 @@ using System.Text;
 
 namespace Hosihikari.Binding.Endstone;
 
-/// <summary>The Endstone shim's sign-read export over the loaded library.</summary>
+/// <summary>The Endstone shim's sign-read/write exports over the loaded library.</summary>
 /// <remarks>
 /// The carrier bootstrap loads the shim for its binding table; opening it by path here only
 /// reopens the already-loaded library. The handle is kept for the process: the shim backs
@@ -17,6 +17,7 @@ internal sealed unsafe class EndstoneSignBridge : ISignBridge
     private const string UnixShimFileName = "libHosihikari.Binding.Endstone.Shim.so";
 
     private const string ReadExport = "hosihikari_endstone_sign_read";
+    private const string WriteExport = "hosihikari_endstone_sign_write";
     private const string LastErrorExport = "hosihikari_endstone_sign_last_error";
 
     private const int MaxPayloadBytes = 1 << 20;
@@ -33,6 +34,8 @@ internal sealed unsafe class EndstoneSignBridge : ISignBridge
         nuint*,
         int
     > _read;
+    private readonly delegate* unmanaged[Cdecl]<byte*, nuint, int, int, int, byte*, nuint, int>
+        _write;
     private readonly delegate* unmanaged[Cdecl]<nint> _lastError;
 
     internal EndstoneSignBridge(string shimPath)
@@ -50,6 +53,8 @@ internal sealed unsafe class EndstoneSignBridge : ISignBridge
             int
         >)
             NativeLibrary.GetExport(_library, ReadExport);
+        _write = (delegate* unmanaged[Cdecl]<byte*, nuint, int, int, int, byte*, nuint, int>)
+            NativeLibrary.GetExport(_library, WriteExport);
         _lastError = (delegate* unmanaged[Cdecl]<nint>)
             NativeLibrary.GetExport(_library, LastErrorExport);
     }
@@ -116,6 +121,69 @@ internal sealed unsafe class EndstoneSignBridge : ISignBridge
         return TryParse(payload, (int)length, out frontLines, out backLines)
             ? SignStatus.Ok
             : SignStatus.InternalError;
+    }
+
+    public SignStatus Write(
+        string world,
+        int x,
+        int y,
+        int z,
+        string[] frontLines,
+        string[] backLines
+    )
+    {
+        var payload = EncodeLines(frontLines, backLines);
+        if (payload is null || payload.Length > MaxPayloadBytes)
+        {
+            return SignStatus.InvalidArgument;
+        }
+
+        var worldBytes = Encoding.UTF8.GetBytes(world);
+        fixed (byte* worldPointer = worldBytes)
+        fixed (byte* payloadPointer = payload)
+        {
+            return (SignStatus)
+                _write(
+                    worldPointer,
+                    (nuint)worldBytes.Length,
+                    x,
+                    y,
+                    z,
+                    payloadPointer,
+                    (nuint)payload.Length
+                );
+        }
+    }
+
+    private static byte[]? EncodeLines(string[] frontLines, string[] backLines)
+    {
+        if (frontLines.Length != SignText.LineCount || backLines.Length != SignText.LineCount)
+        {
+            return null;
+        }
+
+        var total = 0;
+        for (var index = 0; index < SignText.LineCount; index++)
+        {
+            total += Encoding.UTF8.GetByteCount(frontLines[index]) + 1;
+            total += Encoding.UTF8.GetByteCount(backLines[index]) + 1;
+        }
+
+        var payload = new byte[total];
+        var offset = 0;
+        foreach (var line in frontLines)
+        {
+            offset += Encoding.UTF8.GetBytes(line, payload.AsSpan(offset));
+            payload[offset++] = 0;
+        }
+
+        foreach (var line in backLines)
+        {
+            offset += Encoding.UTF8.GetBytes(line, payload.AsSpan(offset));
+            payload[offset++] = 0;
+        }
+
+        return payload;
     }
 
     public string? LastError()

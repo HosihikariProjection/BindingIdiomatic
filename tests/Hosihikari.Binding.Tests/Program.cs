@@ -1542,6 +1542,166 @@ using (var messageScope = new BindingScope { Identities = new IdentityRegistry()
     }
 }
 
+// Endstone sign writing: argument validation, forwarded faces, non-sign false and shim errors.
+{
+    var fakeSigns = new FakeSignBridge();
+    Signs.BridgeOverride = fakeSigns;
+    var empty = new[] { "", "", "", "" };
+    try
+    {
+        Check(
+            "sign write rejects a null world",
+            Throws<ArgumentNullException>(() =>
+                Signs.TryWrite(null!, 1, 2, 3, ["", "", "", ""], ["", "", "", ""])
+            )
+        );
+        Check(
+            "sign write rejects an empty world",
+            Throws<ArgumentException>(() =>
+                Signs.TryWrite(" ", 1, 2, 3, ["", "", "", ""], ["", "", "", ""])
+            )
+        );
+        Check(
+            "sign write rejects a null front list",
+            Throws<ArgumentNullException>(() =>
+                Signs.TryWrite("Overworld", 1, 2, 3, null!, empty)
+            )
+        );
+        Check(
+            "sign write rejects a null back list",
+            Throws<ArgumentNullException>(() =>
+                Signs.TryWrite("Overworld", 1, 2, 3, empty, null!)
+            )
+        );
+        Check(
+            "sign write rejects a short front list",
+            Throws<ArgumentException>(() =>
+                Signs.TryWrite("Overworld", 1, 2, 3, ["a", "b", "c"], empty)
+            )
+        );
+        Check(
+            "sign write rejects a long back list",
+            Throws<ArgumentException>(() =>
+                Signs.TryWrite("Overworld", 1, 2, 3, empty, ["a", "b", "c", "d", "e"])
+            )
+        );
+        Check(
+            "sign write rejects a null line",
+            Throws<ArgumentException>(() =>
+                Signs.TryWrite("Overworld", 1, 2, 3, ["a", null!, "c", "d"], empty)
+            )
+        );
+        Check(
+            "sign write rejects a line break inside a line",
+            Throws<ArgumentException>(() =>
+                Signs.TryWrite("Overworld", 1, 2, 3, ["a\nb", "", "", ""], empty)
+            )
+        );
+        Check(
+            "sign write rejects a NUL inside a line",
+            Throws<ArgumentException>(() =>
+                Signs.TryWrite("Overworld", 1, 2, 3, ["a\0b", "", "", ""], empty)
+            )
+        );
+        Check("sign write validation skips the bridge", fakeSigns.Calls == 0);
+
+        fakeSigns.NextStatus = SignStatus.Ok;
+        string[] front = ["top", "", "third", "bottom"];
+        string[] back = ["back top", "back 2", "", "back 4"];
+        Check("sign write returns true", Signs.TryWrite("Overworld", -87, 101, 8, front, back));
+        Check(
+            "sign write forwards its arguments",
+            fakeSigns.Matches("Overworld", -87, 101, 8)
+        );
+        Check(
+            "sign write forwards both faces",
+            fakeSigns.LastWrittenFrontLines is ["top", "", "third", "bottom"]
+                && fakeSigns.LastWrittenBackLines is ["back top", "back 2", "", "back 4"]
+        );
+        front[0] = "mutated";
+        Check(
+            "sign write copies the front lines before the call",
+            fakeSigns.LastWrittenFrontLines[0] == "top"
+        );
+        Check(
+            "sign write accepts empty lines to clear a face",
+            Signs.TryWrite("Overworld", 0, 64, 0, empty, empty)
+        );
+        Check(
+            "sign write forwards cleared faces",
+            fakeSigns.LastWrittenFrontLines is ["", "", "", ""]
+                && fakeSigns.LastWrittenBackLines is ["", "", "", ""]
+        );
+
+        var errorWrites = fakeSigns.LastErrorCalls;
+        fakeSigns.NextStatus = SignStatus.NotSign;
+        fakeSigns.LastErrorText = "This position is not a sign.";
+        Check(
+            "sign write non-sign returns false",
+            !Signs.TryWrite("Overworld", 0, 64, 0, empty, empty)
+        );
+        Check(
+            "sign write non-sign does not read the error",
+            fakeSigns.LastErrorCalls == errorWrites
+        );
+
+        fakeSigns.NextStatus = SignStatus.InvalidArgument;
+        fakeSigns.LastErrorText = "text must contain eight lines";
+        Check(
+            "sign write invalid argument throws with the detail",
+            ThrowsContaining<ArgumentException>(
+                () => Signs.TryWrite("Overworld", 0, 64, 0, empty, empty),
+                "text must contain eight lines"
+            )
+        );
+
+        fakeSigns.NextStatus = SignStatus.UnknownWorld;
+        fakeSigns.LastErrorText = "no dimension named Nowhere";
+        Check(
+            "sign write unknown world throws with the world and detail",
+            ThrowsContaining<ArgumentException>(
+                () => Signs.TryWrite("Nowhere", 0, 64, 0, empty, empty),
+                "Nowhere",
+                "no dimension named Nowhere"
+            )
+        );
+
+        fakeSigns.NextStatus = SignStatus.WrongThread;
+        fakeSigns.LastErrorText = "not the server thread";
+        Check(
+            "sign write wrong thread throws with the detail",
+            ThrowsContaining<InvalidOperationException>(
+                () => Signs.TryWrite("Overworld", 0, 64, 0, empty, empty),
+                "not the server thread"
+            )
+        );
+
+        fakeSigns.NextStatus = SignStatus.InternalError;
+        fakeSigns.LastErrorText = "native write detail";
+        Check(
+            "sign write internal error throws with the detail",
+            ThrowsContaining<InvalidOperationException>(
+                () => Signs.TryWrite("Overworld", 0, 64, 0, empty, empty),
+                "native write detail"
+            )
+        );
+
+        fakeSigns.NextStatus = (SignStatus)99;
+        fakeSigns.LastErrorText = null;
+        Check(
+            "sign write unknown status throws with the status",
+            ThrowsContaining<InvalidOperationException>(
+                () => Signs.TryWrite("Overworld", 0, 64, 0, empty, empty),
+                "99"
+            )
+        );
+    }
+    finally
+    {
+        Signs.BridgeOverride = null;
+    }
+}
+
 Check(
     "player interact actor event exposes the main-hand item",
     typeof(PlayerInteractActorEvent).GetProperty(nameof(PlayerInteractActorEvent.Item)) is
@@ -1849,6 +2009,8 @@ sealed class FakeSignBridge : ISignBridge
     public string[] FrontLines { get; set; } = ["", "", "", ""];
     public string[] BackLines { get; set; } = ["", "", "", ""];
     public string? LastErrorText { get; set; }
+    public string[] LastWrittenFrontLines { get; private set; } = [];
+    public string[] LastWrittenBackLines { get; private set; } = [];
     public int Calls { get; private set; }
     public int LastErrorCalls { get; private set; }
 
@@ -1873,6 +2035,25 @@ sealed class FakeSignBridge : ISignBridge
         _z = z;
         frontLines = FrontLines;
         backLines = BackLines;
+        return NextStatus;
+    }
+
+    public SignStatus Write(
+        string world,
+        int x,
+        int y,
+        int z,
+        string[] frontLines,
+        string[] backLines
+    )
+    {
+        Calls++;
+        _world = world;
+        _x = x;
+        _y = y;
+        _z = z;
+        LastWrittenFrontLines = frontLines;
+        LastWrittenBackLines = backLines;
         return NextStatus;
     }
 
