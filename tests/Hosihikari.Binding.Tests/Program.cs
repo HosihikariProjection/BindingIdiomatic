@@ -21,6 +21,12 @@ using InteropPlayerDropItemEvent = Hosihikari.Binding.Endstone.Interop.endstone.
 using InteropPlayerInteractActorEvent = Hosihikari.Binding.Endstone.Interop.endstone.PlayerInteractActorEvent;
 using InteropPlayerInteractEvent = Hosihikari.Binding.Endstone.Interop.endstone.PlayerInteractEvent;
 using InteropPlayerGameModeChangeEvent = Hosihikari.Binding.Endstone.Interop.endstone.PlayerGameModeChangeEvent;
+using InteropPlayerItemConsumeEvent = Hosihikari.Binding.Endstone.Interop.endstone.PlayerItemConsumeEvent;
+using InteropPlayerItemHeldEvent = Hosihikari.Binding.Endstone.Interop.endstone.PlayerItemHeldEvent;
+using InteropPlayerKickEvent = Hosihikari.Binding.Endstone.Interop.endstone.PlayerKickEvent;
+using InteropPlayerLoginEvent = Hosihikari.Binding.Endstone.Interop.endstone.PlayerLoginEvent;
+using InteropPlayerMoveEvent = Hosihikari.Binding.Endstone.Interop.endstone.PlayerMoveEvent;
+using InteropPlayerTeleportEvent = Hosihikari.Binding.Endstone.Interop.endstone.PlayerTeleportEvent;
 using InteropPlayerPickupItemEvent = Hosihikari.Binding.Endstone.Interop.endstone.PlayerPickupItemEvent;
 using InteropPacketSendEvent = Hosihikari.Binding.Endstone.Interop.endstone.PacketSendEvent;
 using InteropPacketReceiveEvent = Hosihikari.Binding.Endstone.Interop.endstone.PacketReceiveEvent;
@@ -691,6 +697,382 @@ using (var stateScope = new BindingScope())
                 nameof(Event.AsPlayerGameModeChange),
                 Type.EmptyTypes
             ) is not null
+    );
+}
+
+// Endstone remaining player-state event wrappers: borrowed views, location snapshots, hand enum
+// and disposal.
+using (var playerStateScope = new BindingScope())
+{
+    var disposedScope = new BindingScope();
+    disposedScope.Dispose();
+    Check(
+        "endstone player hand mirrors native values",
+        (int)PlayerHand.MainHand == 0 && (int)PlayerHand.OffHand == 1
+    );
+    Check(
+        "player location rejects a null world",
+        Throws<ArgumentNullException>(() => new PlayerLocation(null!, 0, 0, 0))
+    );
+    var location = new PlayerLocation("Overworld", 1.5f, 64.0f, -2.5f, 90.0f, -15.0f);
+    Check(
+        "player location keeps its values",
+        location.World == "Overworld"
+            && location.X == 1.5f
+            && location.Y == 64.0f
+            && location.Z == -2.5f
+            && location.Yaw == 90.0f
+            && location.Pitch == -15.0f
+    );
+    Check(
+        "player location exposes read-only properties",
+        typeof(PlayerLocation).GetProperty(nameof(PlayerLocation.World)) is
+        {
+            CanRead: true,
+            CanWrite: false,
+        }
+            && typeof(PlayerLocation).GetProperty(nameof(PlayerLocation.X)) is
+            {
+                CanRead: true,
+                CanWrite: false,
+            }
+    );
+
+    Check(
+        "player kick event rejects null interop",
+        Throws<ArgumentNullException>(() => PlayerKickEvent.From(null!, playerStateScope))
+    );
+    var kick = PlayerKickEvent.From(InteropPlayerKickEvent.Borrow(0x130), playerStateScope);
+    Check(
+        "player kick event is borrowed only",
+        !typeof(PlayerKickEvent).GetInterfaces().Contains(typeof(IDisposable))
+    );
+    Check("player kick event bridges the handle", kick.Handle == 0x130);
+    Check(
+        "player kick event exposes writable reason and cancel",
+        typeof(PlayerKickEvent).GetProperty(nameof(PlayerKickEvent.Player)) is
+        {
+            CanRead: true,
+            CanWrite: false,
+        }
+            && typeof(PlayerKickEvent).GetProperty(nameof(PlayerKickEvent.Reason)) is
+            {
+                CanRead: true,
+                CanWrite: true,
+                PropertyType: var reasonType,
+            }
+            && reasonType == typeof(string)
+            && typeof(PlayerKickEvent).GetProperty(nameof(PlayerKickEvent.IsCancelled)) is
+            {
+                CanRead: true,
+                CanWrite: false,
+            }
+            && typeof(PlayerKickEvent).GetMethod(nameof(PlayerKickEvent.Cancel), Type.EmptyTypes)
+                is not null
+    );
+    kick.Dispose();
+    Check("player kick event dispose clears the handle", kick.Handle == 0);
+    Check(
+        "player kick event Interop throws after dispose",
+        Throws<ObjectDisposedException>(() =>
+        {
+            _ = kick.Interop;
+        })
+    );
+    Check(
+        "player kick event rejects a disposed scope",
+        Throws<InvalidOperationException>(() =>
+            PlayerKickEvent.From(InteropPlayerKickEvent.Borrow(0x131), disposedScope)
+        )
+    );
+
+    Check(
+        "player login event rejects null interop",
+        Throws<ArgumentNullException>(() => PlayerLoginEvent.From(null!, playerStateScope))
+    );
+    var login = PlayerLoginEvent.From(InteropPlayerLoginEvent.Borrow(0x132), playerStateScope);
+    Check(
+        "player login event is borrowed only",
+        !typeof(PlayerLoginEvent).GetInterfaces().Contains(typeof(IDisposable))
+    );
+    Check("player login event bridges the handle", login.Handle == 0x132);
+    Check(
+        "player login event exposes writable kick message and cancel",
+        typeof(PlayerLoginEvent).GetProperty(nameof(PlayerLoginEvent.Player)) is
+        {
+            CanRead: true,
+            CanWrite: false,
+        }
+            && typeof(PlayerLoginEvent).GetProperty(nameof(PlayerLoginEvent.KickMessage)) is
+            {
+                CanRead: true,
+                CanWrite: true,
+                PropertyType: var messageType,
+            }
+            && messageType == typeof(string)
+            && typeof(PlayerLoginEvent).GetProperty(nameof(PlayerLoginEvent.IsCancelled)) is
+            {
+                CanRead: true,
+                CanWrite: false,
+            }
+            && typeof(PlayerLoginEvent).GetMethod(
+                nameof(PlayerLoginEvent.Cancel),
+                Type.EmptyTypes
+            ) is not null
+    );
+    login.Dispose();
+    Check("player login event dispose clears the handle", login.Handle == 0);
+    Check(
+        "player login event Interop throws after dispose",
+        Throws<ObjectDisposedException>(() =>
+        {
+            _ = login.Interop;
+        })
+    );
+    Check(
+        "player login event rejects a disposed scope",
+        Throws<InvalidOperationException>(() =>
+            PlayerLoginEvent.From(InteropPlayerLoginEvent.Borrow(0x133), disposedScope)
+        )
+    );
+
+    Check(
+        "player move event rejects null interop",
+        Throws<ArgumentNullException>(() => PlayerMoveEvent.From(null!, playerStateScope))
+    );
+    var move = PlayerMoveEvent.From(InteropPlayerMoveEvent.Borrow(0x134), playerStateScope);
+    Check(
+        "player move event is borrowed only",
+        !typeof(PlayerMoveEvent).GetInterfaces().Contains(typeof(IDisposable))
+    );
+    Check("player move event bridges the handle", move.Handle == 0x134);
+    Check(
+        "player move event exposes writable locations and cancel",
+        typeof(PlayerMoveEvent).GetProperty(nameof(PlayerMoveEvent.Player)) is
+        {
+            CanRead: true,
+            CanWrite: false,
+        }
+            && typeof(PlayerMoveEvent).GetProperty(nameof(PlayerMoveEvent.FromLocation)) is
+            {
+                CanRead: true,
+                CanWrite: true,
+                PropertyType: var fromType,
+            }
+            && fromType == typeof(PlayerLocation)
+            && typeof(PlayerMoveEvent).GetProperty(nameof(PlayerMoveEvent.ToLocation)) is
+            {
+                CanRead: true,
+                CanWrite: true,
+                PropertyType: var toType,
+            }
+            && toType == typeof(PlayerLocation)
+            && typeof(PlayerMoveEvent).GetProperty(nameof(PlayerMoveEvent.IsCancelled)) is
+            {
+                CanRead: true,
+                CanWrite: false,
+            }
+            && typeof(PlayerMoveEvent).GetMethod(nameof(PlayerMoveEvent.Cancel), Type.EmptyTypes)
+                is not null
+    );
+    move.Dispose();
+    Check("player move event dispose clears the handle", move.Handle == 0);
+    Check(
+        "player move event Interop throws after dispose",
+        Throws<ObjectDisposedException>(() =>
+        {
+            _ = move.Interop;
+        })
+    );
+    Check(
+        "player move event rejects a disposed scope",
+        Throws<InvalidOperationException>(() =>
+            PlayerMoveEvent.From(InteropPlayerMoveEvent.Borrow(0x135), disposedScope)
+        )
+    );
+
+    Check(
+        "player teleport event rejects null interop",
+        Throws<ArgumentNullException>(() => PlayerTeleportEvent.From(null!, playerStateScope))
+    );
+    var teleport = PlayerTeleportEvent.From(
+        InteropPlayerTeleportEvent.Borrow(0x136),
+        playerStateScope
+    );
+    Check(
+        "player teleport event is borrowed only",
+        !typeof(PlayerTeleportEvent).GetInterfaces().Contains(typeof(IDisposable))
+    );
+    Check("player teleport event bridges the handle", teleport.Handle == 0x136);
+    Check(
+        "player teleport event exposes writable locations and cancel",
+        typeof(PlayerTeleportEvent).GetProperty(nameof(PlayerTeleportEvent.Player)) is
+        {
+            CanRead: true,
+            CanWrite: false,
+        }
+            && typeof(PlayerTeleportEvent).GetProperty(nameof(PlayerTeleportEvent.FromLocation)) is
+            {
+                CanRead: true,
+                CanWrite: true,
+                PropertyType: var teleportFromType,
+            }
+            && teleportFromType == typeof(PlayerLocation)
+            && typeof(PlayerTeleportEvent).GetProperty(nameof(PlayerTeleportEvent.ToLocation)) is
+            {
+                CanRead: true,
+                CanWrite: true,
+                PropertyType: var teleportToType,
+            }
+            && teleportToType == typeof(PlayerLocation)
+            && typeof(PlayerTeleportEvent).GetProperty(nameof(PlayerTeleportEvent.IsCancelled))
+                is { CanRead: true, CanWrite: false }
+            && typeof(PlayerTeleportEvent).GetMethod(
+                nameof(PlayerTeleportEvent.Cancel),
+                Type.EmptyTypes
+            ) is not null
+    );
+    teleport.Dispose();
+    Check("player teleport event dispose clears the handle", teleport.Handle == 0);
+    Check(
+        "player teleport event Interop throws after dispose",
+        Throws<ObjectDisposedException>(() =>
+        {
+            _ = teleport.Interop;
+        })
+    );
+    Check(
+        "player teleport event rejects a disposed scope",
+        Throws<InvalidOperationException>(() =>
+            PlayerTeleportEvent.From(
+                InteropPlayerTeleportEvent.Borrow(0x137),
+                disposedScope
+            )
+        )
+    );
+
+    Check(
+        "player item held event rejects null interop",
+        Throws<ArgumentNullException>(() => PlayerItemHeldEvent.From(null!, playerStateScope))
+    );
+    var held = PlayerItemHeldEvent.From(
+        InteropPlayerItemHeldEvent.Borrow(0x138),
+        playerStateScope
+    );
+    Check(
+        "player item held event is borrowed only",
+        !typeof(PlayerItemHeldEvent).GetInterfaces().Contains(typeof(IDisposable))
+    );
+    Check("player item held event bridges the handle", held.Handle == 0x138);
+    Check(
+        "player item held event exposes read-only slots and cancel",
+        typeof(PlayerItemHeldEvent).GetProperty(nameof(PlayerItemHeldEvent.Player)) is
+        {
+            CanRead: true,
+            CanWrite: false,
+        }
+            && typeof(PlayerItemHeldEvent).GetProperty(nameof(PlayerItemHeldEvent.PreviousSlot))
+                is { CanRead: true, CanWrite: false, PropertyType: var previousType }
+            && previousType == typeof(int)
+            && typeof(PlayerItemHeldEvent).GetProperty(nameof(PlayerItemHeldEvent.NewSlot)) is
+            {
+                CanRead: true,
+                CanWrite: false,
+                PropertyType: var newType,
+            }
+            && newType == typeof(int)
+            && typeof(PlayerItemHeldEvent).GetProperty(nameof(PlayerItemHeldEvent.IsCancelled))
+                is { CanRead: true, CanWrite: false }
+            && typeof(PlayerItemHeldEvent).GetMethod(
+                nameof(PlayerItemHeldEvent.Cancel),
+                Type.EmptyTypes
+            ) is not null
+    );
+    held.Dispose();
+    Check("player item held event dispose clears the handle", held.Handle == 0);
+    Check(
+        "player item held event Interop throws after dispose",
+        Throws<ObjectDisposedException>(() =>
+        {
+            _ = held.Interop;
+        })
+    );
+    Check(
+        "player item held event rejects a disposed scope",
+        Throws<InvalidOperationException>(() =>
+            PlayerItemHeldEvent.From(
+                InteropPlayerItemHeldEvent.Borrow(0x139),
+                disposedScope
+            )
+        )
+    );
+
+    Check(
+        "player item consume event rejects null interop",
+        Throws<ArgumentNullException>(() => PlayerItemConsumeEvent.From(null!, playerStateScope))
+    );
+    var consume = PlayerItemConsumeEvent.From(
+        InteropPlayerItemConsumeEvent.Borrow(0x13A),
+        playerStateScope
+    );
+    Check(
+        "player item consume event is borrowed only",
+        !typeof(PlayerItemConsumeEvent).GetInterfaces().Contains(typeof(IDisposable))
+    );
+    Check("player item consume event bridges the handle", consume.Handle == 0x13A);
+    Check(
+        "player item consume event exposes borrowed item, hand and cancel",
+        typeof(PlayerItemConsumeEvent).GetProperty(nameof(PlayerItemConsumeEvent.Player)) is
+        {
+            CanRead: true,
+            CanWrite: false,
+        }
+            && typeof(PlayerItemConsumeEvent).GetProperty(
+                nameof(PlayerItemConsumeEvent.Item)
+            ) is { CanRead: true, CanWrite: false, PropertyType: var itemType }
+            && itemType == typeof(ItemStack)
+            && typeof(PlayerItemConsumeEvent).GetProperty(
+                nameof(PlayerItemConsumeEvent.Hand)
+            ) is { CanRead: true, CanWrite: false, PropertyType: var handType }
+            && handType == typeof(PlayerHand)
+            && typeof(PlayerItemConsumeEvent).GetProperty(
+                nameof(PlayerItemConsumeEvent.IsCancelled)
+            ) is { CanRead: true, CanWrite: false }
+            && typeof(PlayerItemConsumeEvent).GetMethod(
+                nameof(PlayerItemConsumeEvent.Cancel),
+                Type.EmptyTypes
+            ) is not null
+    );
+    consume.Dispose();
+    Check("player item consume event dispose clears the handle", consume.Handle == 0);
+    Check(
+        "player item consume event Interop throws after dispose",
+        Throws<ObjectDisposedException>(() =>
+        {
+            _ = consume.Interop;
+        })
+    );
+    Check(
+        "player item consume event rejects a disposed scope",
+        Throws<InvalidOperationException>(() =>
+            PlayerItemConsumeEvent.From(
+                InteropPlayerItemConsumeEvent.Borrow(0x13B),
+                disposedScope
+            )
+        )
+    );
+
+    Check(
+        "event exposes the remaining player-state casts",
+        typeof(Event).GetMethod(nameof(Event.AsPlayerKick), Type.EmptyTypes) is not null
+            && typeof(Event).GetMethod(nameof(Event.AsPlayerLogin), Type.EmptyTypes) is not null
+            && typeof(Event).GetMethod(nameof(Event.AsPlayerMove), Type.EmptyTypes) is not null
+            && typeof(Event).GetMethod(nameof(Event.AsPlayerTeleport), Type.EmptyTypes)
+                is not null
+            && typeof(Event).GetMethod(nameof(Event.AsPlayerItemHeld), Type.EmptyTypes)
+                is not null
+            && typeof(Event).GetMethod(nameof(Event.AsPlayerItemConsume), Type.EmptyTypes)
+                is not null
     );
 }
 
