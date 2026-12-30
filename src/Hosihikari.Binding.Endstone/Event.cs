@@ -129,6 +129,22 @@ public sealed class Event : IInteropBridge<InteropEvent>
     public ActorDamageEvent? AsActorDamage() =>
         Interop.TryAsActorDamageEvent() is { } value ? ActorDamageEvent.From(value, _scope) : null;
 
+    /// <summary>The event as an actor-spawn event, or <see langword="null"/> for another type.</summary>
+    public ActorSpawnEvent? AsActorSpawn() =>
+        Interop.TryAsActorSpawnEvent() is { } value ? ActorSpawnEvent.From(value, _scope) : null;
+
+    /// <summary>The event as an actor-explode event, or <see langword="null"/> for another type.</summary>
+    public ActorExplodeEvent? AsActorExplode() =>
+        Interop.TryAsActorExplodeEvent() is { } value
+            ? ActorExplodeEvent.From(value, _scope)
+            : null;
+
+    /// <summary>The event as a block-explode event, or <see langword="null"/> for another type.</summary>
+    public BlockExplodeEvent? AsBlockExplode() =>
+        Interop.TryAsBlockExplodeEvent() is { } value
+            ? BlockExplodeEvent.From(value, _scope)
+            : null;
+
     /// <summary>The event as an actor-remove event, or <see langword="null"/> for another type.</summary>
     public ActorRemoveEvent? AsActorRemove() =>
         Interop.TryAsActorRemoveEvent() is { } value ? ActorRemoveEvent.From(value, _scope) : null;

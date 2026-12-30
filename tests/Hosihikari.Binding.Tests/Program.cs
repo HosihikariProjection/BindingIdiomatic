@@ -4,9 +4,12 @@ using Hosihikari.Binding.Endstone;
 using InteropActor = Hosihikari.Binding.Endstone.Interop.endstone.Actor;
 using InteropActorDamageEvent = Hosihikari.Binding.Endstone.Interop.endstone.ActorDamageEvent;
 using InteropActorDeathEvent = Hosihikari.Binding.Endstone.Interop.endstone.ActorDeathEvent;
+using InteropActorExplodeEvent = Hosihikari.Binding.Endstone.Interop.endstone.ActorExplodeEvent;
+using InteropActorSpawnEvent = Hosihikari.Binding.Endstone.Interop.endstone.ActorSpawnEvent;
 using InteropActorRemoveEvent = Hosihikari.Binding.Endstone.Interop.endstone.ActorRemoveEvent;
 using InteropBlock = Hosihikari.Binding.Endstone.Interop.endstone.Block;
 using InteropBlockBreakEvent = Hosihikari.Binding.Endstone.Interop.endstone.BlockBreakEvent;
+using InteropBlockExplodeEvent = Hosihikari.Binding.Endstone.Interop.endstone.BlockExplodeEvent;
 using InteropBlockData = Hosihikari.Binding.Endstone.Interop.endstone.BlockData;
 using InteropBlockEvent = Hosihikari.Binding.Endstone.Interop.endstone.BlockEvent;
 using InteropBlockPlaceEvent = Hosihikari.Binding.Endstone.Interop.endstone.BlockPlaceEvent;
@@ -577,6 +580,121 @@ using (var blockScope = new BindingScope())
         Throws<InvalidOperationException>(() =>
             ActorRemoveEvent.From(InteropActorRemoveEvent.Borrow(0x119), disposedScope)
         )
+    );
+}
+
+// Endstone entity spawn/explode and block explode event wrappers: borrowed views and disposal.
+using (var explosionScope = new BindingScope())
+{
+    var disposedScope = new BindingScope();
+    disposedScope.Dispose();
+    Check(
+        "actor spawn event rejects null interop",
+        Throws<ArgumentNullException>(() => ActorSpawnEvent.From(null!, explosionScope))
+    );
+    var actorSpawn = ActorSpawnEvent.From(
+        InteropActorSpawnEvent.Borrow(0x11A),
+        explosionScope
+    );
+    Check(
+        "actor spawn event is borrowed only",
+        !typeof(ActorSpawnEvent).GetInterfaces().Contains(typeof(IDisposable))
+    );
+    Check("actor spawn event bridges the handle", actorSpawn.Handle == 0x11A);
+    Check(
+        "actor spawn event exposes actor and cancel",
+        typeof(ActorSpawnEvent).GetProperty(nameof(ActorSpawnEvent.Actor)) is not null
+            && typeof(ActorSpawnEvent).GetMethod(nameof(ActorSpawnEvent.Cancel)) is not null
+    );
+    actorSpawn.Dispose();
+    Check("actor spawn event dispose clears the handle", actorSpawn.Handle == 0);
+    Check(
+        "actor spawn event Interop throws after dispose",
+        Throws<ObjectDisposedException>(() =>
+        {
+            _ = actorSpawn.Interop;
+        })
+    );
+    Check(
+        "actor spawn event rejects a disposed scope",
+        Throws<InvalidOperationException>(() =>
+            ActorSpawnEvent.From(InteropActorSpawnEvent.Borrow(0x11B), disposedScope)
+        )
+    );
+
+    Check(
+        "actor explode event rejects null interop",
+        Throws<ArgumentNullException>(() => ActorExplodeEvent.From(null!, explosionScope))
+    );
+    var actorExplode = ActorExplodeEvent.From(
+        InteropActorExplodeEvent.Borrow(0x11C),
+        explosionScope
+    );
+    Check(
+        "actor explode event is borrowed only",
+        !typeof(ActorExplodeEvent).GetInterfaces().Contains(typeof(IDisposable))
+    );
+    Check("actor explode event bridges the handle", actorExplode.Handle == 0x11C);
+    Check(
+        "actor explode event exposes actor, location and cancel",
+        typeof(ActorExplodeEvent).GetProperty(nameof(ActorExplodeEvent.Actor)) is not null
+            && typeof(ActorExplodeEvent).GetProperty(nameof(ActorExplodeEvent.Location)) is not null
+            && typeof(ActorExplodeEvent).GetMethod(nameof(ActorExplodeEvent.Cancel)) is not null
+    );
+    actorExplode.Dispose();
+    Check("actor explode event dispose clears the handle", actorExplode.Handle == 0);
+    Check(
+        "actor explode event Interop throws after dispose",
+        Throws<ObjectDisposedException>(() =>
+        {
+            _ = actorExplode.Interop;
+        })
+    );
+    Check(
+        "actor explode event rejects a disposed scope",
+        Throws<InvalidOperationException>(() =>
+            ActorExplodeEvent.From(InteropActorExplodeEvent.Borrow(0x11D), disposedScope)
+        )
+    );
+
+    Check(
+        "block explode event rejects null interop",
+        Throws<ArgumentNullException>(() => BlockExplodeEvent.From(null!, explosionScope))
+    );
+    var blockExplode = BlockExplodeEvent.From(
+        InteropBlockExplodeEvent.Borrow(0x11E),
+        explosionScope
+    );
+    Check(
+        "block explode event is borrowed only",
+        !typeof(BlockExplodeEvent).GetInterfaces().Contains(typeof(IDisposable))
+    );
+    Check("block explode event bridges the handle", blockExplode.Handle == 0x11E);
+    Check(
+        "block explode event exposes block and cancel",
+        typeof(BlockExplodeEvent).GetProperty(nameof(BlockExplodeEvent.Block)) is not null
+            && typeof(BlockExplodeEvent).GetMethod(nameof(BlockExplodeEvent.Cancel)) is not null
+    );
+    blockExplode.Dispose();
+    Check("block explode event dispose clears the handle", blockExplode.Handle == 0);
+    Check(
+        "block explode event Interop throws after dispose",
+        Throws<ObjectDisposedException>(() =>
+        {
+            _ = blockExplode.Interop;
+        })
+    );
+    Check(
+        "block explode event rejects a disposed scope",
+        Throws<InvalidOperationException>(() =>
+            BlockExplodeEvent.From(InteropBlockExplodeEvent.Borrow(0x11F), disposedScope)
+        )
+    );
+    Check(
+        "event exposes the spawn and explode casts",
+        typeof(Event).GetMethod(nameof(Event.AsActorSpawn), Type.EmptyTypes) is not null
+            && typeof(Event).GetMethod(nameof(Event.AsActorExplode), Type.EmptyTypes) is not null
+            && typeof(Event).GetMethod(nameof(Event.AsBlockExplode), Type.EmptyTypes) is not null
     );
 }
 
