@@ -55,3 +55,10 @@ Hosihikari.Binding.Endstone.endstone.BlockCookEvent	属性; 方法	借用版、�
 Hosihikari.Binding.Endstone.endstone.BlockPistonExtendEvent	属性; 方法	借用版、仅回调期间有效；Block 经 AsBlockEvent().getBlock() 折成可空 Block（借用）；getDirection 经 AsBlockPistonEvent().getDirection() 折成 int 的 Direction（原始 Endstone BlockFace，缺失为 -1）；Cancel/IsCancelled 经 ICancellable
 Hosihikari.Binding.Endstone.endstone.BlockPistonRetractEvent	属性; 方法	借用版、仅回调期间有效；Block 经 AsBlockEvent().getBlock() 折成可空 Block（借用）；getDirection 经 AsBlockPistonEvent().getDirection() 折成 int 的 Direction（原始 Endstone BlockFace，缺失为 -1）；Cancel/IsCancelled 经 ICancellable
 Hosihikari.Binding.Endstone.endstone.LeavesDecayEvent	属性; 方法	借用版、仅回调期间有效；Block 经 AsBlockEvent().getBlock() 折成可空 Block（借用）；Cancel/IsCancelled 经 ICancellable
+Hosihikari.Binding.Endstone.endstone.Chunk	属性; 方法	借用版；getX/getZ 折成 X/Z；getDimension 折成 Dimension（Interop 借用）；Dispose 只失效
+Hosihikari.Binding.Endstone.endstone.ServerLoadEvent	属性; 方法	借用版、仅回调期间有效；getType 折成 ServerLoadType 的 Type（Startup/Reload 枚举）
+Hosihikari.Binding.Endstone.endstone.ChunkLoadEvent	属性; 方法	借用版、仅回调期间有效；getChunk 经 AsChunkEvent().getChunk() 折成可空借用 Chunk
+Hosihikari.Binding.Endstone.endstone.ChunkUnloadEvent	属性; 方法	借用版、仅回调期间有效；getChunk 经 AsChunkEvent().getChunk() 折成可空借用 Chunk
+Hosihikari.Binding.Endstone.endstone.WeatherChangeEvent	属性; 方法	借用版、仅回调期间有效；getLevel 经 AsWeatherEvent().getLevel() 折成可空借用 Level；toWeatherState 折成 ToWeatherState；Cancel/IsCancelled 经 ICancellable
+Hosihikari.Binding.Endstone.endstone.ThunderChangeEvent	属性; 方法	借用版、仅回调期间有效；getLevel 经 AsWeatherEvent().getLevel() 折成可空借用 Level；toThunderState 折成 ToThunderState；Cancel/IsCancelled 经 ICancellable
+Hosihikari.Binding.Endstone.endstone.ServerCommandEvent	属性; 方法	借用版、仅回调期间有效；getSender 折成可空借用 CommandSender；getCommand/setCommand 折成可读写 Command；Cancel/IsCancelled 经 ICancellable

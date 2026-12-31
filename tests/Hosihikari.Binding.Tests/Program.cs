@@ -19,6 +19,9 @@ using InteropBlockPistonExtendEvent = Hosihikari.Binding.Endstone.Interop.endsto
 using InteropBlockPistonRetractEvent = Hosihikari.Binding.Endstone.Interop.endstone.BlockPistonRetractEvent;
 using InteropBlockPlaceEvent = Hosihikari.Binding.Endstone.Interop.endstone.BlockPlaceEvent;
 using InteropBlockState = Hosihikari.Binding.Endstone.Interop.endstone.BlockState;
+using InteropChunk = Hosihikari.Binding.Endstone.Interop.endstone.Chunk;
+using InteropChunkLoadEvent = Hosihikari.Binding.Endstone.Interop.endstone.ChunkLoadEvent;
+using InteropChunkUnloadEvent = Hosihikari.Binding.Endstone.Interop.endstone.ChunkUnloadEvent;
 using InteropLeavesDecayEvent = Hosihikari.Binding.Endstone.Interop.endstone.LeavesDecayEvent;
 using InteropDamageSource = Hosihikari.Binding.Endstone.Interop.endstone.DamageSource;
 using InteropMob = Hosihikari.Binding.Endstone.Interop.endstone.Mob;
@@ -40,6 +43,10 @@ using InteropPlayerPickupItemEvent = Hosihikari.Binding.Endstone.Interop.endston
 using InteropPacketSendEvent = Hosihikari.Binding.Endstone.Interop.endstone.PacketSendEvent;
 using InteropPacketReceiveEvent = Hosihikari.Binding.Endstone.Interop.endstone.PacketReceiveEvent;
 using InteropPlayerRespawnEvent = Hosihikari.Binding.Endstone.Interop.endstone.PlayerRespawnEvent;
+using InteropServerCommandEvent = Hosihikari.Binding.Endstone.Interop.endstone.ServerCommandEvent;
+using InteropServerLoadEvent = Hosihikari.Binding.Endstone.Interop.endstone.ServerLoadEvent;
+using InteropThunderChangeEvent = Hosihikari.Binding.Endstone.Interop.endstone.ThunderChangeEvent;
+using InteropWeatherChangeEvent = Hosihikari.Binding.Endstone.Interop.endstone.WeatherChangeEvent;
 
 var failures = 0;
 
@@ -937,6 +944,268 @@ using (var blockEventScope = new BindingScope())
             && typeof(Event).GetMethod(nameof(Event.AsBlockPistonRetract), Type.EmptyTypes)
                 is not null
             && typeof(Event).GetMethod(nameof(Event.AsLeavesDecay), Type.EmptyTypes) is not null
+    );
+}
+
+// Endstone world/server event wrappers: chunk, weather, server load and console command.
+using (var worldServerScope = new BindingScope())
+{
+    var disposedScope = new BindingScope();
+    disposedScope.Dispose();
+
+    Check("chunk rejects null interop", Throws<ArgumentNullException>(() => Chunk.From(null!)));
+    var chunk = Chunk.From(InteropChunk.Borrow(0x180));
+    Check(
+        "chunk exposes coordinates and borrowed dimension",
+        chunk.Handle == 0x180
+            && typeof(Chunk).GetProperty(nameof(Chunk.X)) is
+            {
+                CanRead: true,
+                CanWrite: false,
+                PropertyType: var chunkXType,
+            }
+            && chunkXType == typeof(int)
+            && typeof(Chunk).GetProperty(nameof(Chunk.Z)) is
+            {
+                CanRead: true,
+                CanWrite: false,
+                PropertyType: var chunkZType,
+            }
+            && chunkZType == typeof(int)
+            && typeof(Chunk).GetProperty(nameof(Chunk.Dimension)) is
+            {
+                CanRead: true,
+                CanWrite: false,
+                PropertyType: var chunkDimensionType,
+            }
+            && chunkDimensionType.Name == "Dimension"
+    );
+    chunk.Dispose();
+    Check("chunk dispose clears the handle", chunk.Handle == 0);
+    Check(
+        "chunk Interop throws after dispose",
+        Throws<ObjectDisposedException>(() =>
+        {
+            _ = chunk.Interop;
+        })
+    );
+
+    Check(
+        "server load event rejects null interop",
+        Throws<ArgumentNullException>(() => ServerLoadEvent.From(null!, worldServerScope))
+    );
+    var serverLoad = ServerLoadEvent.From(InteropServerLoadEvent.Borrow(0x181), worldServerScope);
+    Check(
+        "server load event exposes the load type enum",
+        serverLoad.Handle == 0x181
+            && typeof(ServerLoadEvent).GetProperty(nameof(ServerLoadEvent.Type)) is
+            {
+                CanRead: true,
+                CanWrite: false,
+                PropertyType: var serverLoadType,
+            }
+            && serverLoadType == typeof(ServerLoadType)
+            && (int)ServerLoadType.Startup == 0
+            && (int)ServerLoadType.Reload == 1
+    );
+    serverLoad.Dispose();
+    Check("server load event dispose clears the handle", serverLoad.Handle == 0);
+    Check(
+        "server load event rejects a disposed scope",
+        Throws<InvalidOperationException>(() =>
+            ServerLoadEvent.From(InteropServerLoadEvent.Borrow(0x182), disposedScope)
+        )
+    );
+
+    Check(
+        "chunk load event rejects null interop",
+        Throws<ArgumentNullException>(() => ChunkLoadEvent.From(null!, worldServerScope))
+    );
+    var chunkLoad = ChunkLoadEvent.From(InteropChunkLoadEvent.Borrow(0x183), worldServerScope);
+    Check(
+        "chunk load event exposes the borrowed chunk",
+        chunkLoad.Handle == 0x183
+            && typeof(ChunkLoadEvent).GetProperty(nameof(ChunkLoadEvent.Chunk)) is
+            {
+                CanRead: true,
+                CanWrite: false,
+                PropertyType: var chunkLoadChunkType,
+            }
+            && chunkLoadChunkType == typeof(Chunk)
+    );
+    chunkLoad.Dispose();
+    Check("chunk load event dispose clears the handle", chunkLoad.Handle == 0);
+    Check(
+        "chunk load event rejects a disposed scope",
+        Throws<InvalidOperationException>(() =>
+            ChunkLoadEvent.From(InteropChunkLoadEvent.Borrow(0x184), disposedScope)
+        )
+    );
+
+    Check(
+        "chunk unload event rejects null interop",
+        Throws<ArgumentNullException>(() => ChunkUnloadEvent.From(null!, worldServerScope))
+    );
+    var chunkUnload = ChunkUnloadEvent.From(
+        InteropChunkUnloadEvent.Borrow(0x185),
+        worldServerScope
+    );
+    Check(
+        "chunk unload event exposes the borrowed chunk",
+        chunkUnload.Handle == 0x185
+            && typeof(ChunkUnloadEvent).GetProperty(nameof(ChunkUnloadEvent.Chunk)) is
+            {
+                CanRead: true,
+                CanWrite: false,
+                PropertyType: var chunkUnloadChunkType,
+            }
+            && chunkUnloadChunkType == typeof(Chunk)
+    );
+    chunkUnload.Dispose();
+    Check("chunk unload event dispose clears the handle", chunkUnload.Handle == 0);
+    Check(
+        "chunk unload event rejects a disposed scope",
+        Throws<InvalidOperationException>(() =>
+            ChunkUnloadEvent.From(InteropChunkUnloadEvent.Borrow(0x186), disposedScope)
+        )
+    );
+
+    Check(
+        "weather change event rejects null interop",
+        Throws<ArgumentNullException>(() => WeatherChangeEvent.From(null!, worldServerScope))
+    );
+    var weather = WeatherChangeEvent.From(
+        InteropWeatherChangeEvent.Borrow(0x187),
+        worldServerScope
+    );
+    Check(
+        "weather change event exposes level, state and cancel",
+        weather.Handle == 0x187
+            && typeof(WeatherChangeEvent).GetProperty(nameof(WeatherChangeEvent.Level)) is
+            {
+                CanRead: true,
+                CanWrite: false,
+                PropertyType: var weatherLevelType,
+            }
+            && weatherLevelType == typeof(Level)
+            && typeof(WeatherChangeEvent).GetProperty(nameof(WeatherChangeEvent.ToWeatherState))
+                is { CanRead: true, CanWrite: false, PropertyType: var weatherStateType }
+            && weatherStateType == typeof(bool)
+            && typeof(WeatherChangeEvent).GetProperty(nameof(WeatherChangeEvent.IsCancelled)) is
+            {
+                CanRead: true,
+                CanWrite: false,
+            }
+            && typeof(WeatherChangeEvent).GetMethod(
+                nameof(WeatherChangeEvent.Cancel),
+                Type.EmptyTypes
+            ) is not null
+    );
+    weather.Dispose();
+    Check("weather change event dispose clears the handle", weather.Handle == 0);
+    Check(
+        "weather change event rejects a disposed scope",
+        Throws<InvalidOperationException>(() =>
+            WeatherChangeEvent.From(InteropWeatherChangeEvent.Borrow(0x188), disposedScope)
+        )
+    );
+
+    Check(
+        "thunder change event rejects null interop",
+        Throws<ArgumentNullException>(() => ThunderChangeEvent.From(null!, worldServerScope))
+    );
+    var thunder = ThunderChangeEvent.From(
+        InteropThunderChangeEvent.Borrow(0x189),
+        worldServerScope
+    );
+    Check(
+        "thunder change event exposes level, state and cancel",
+        thunder.Handle == 0x189
+            && typeof(ThunderChangeEvent).GetProperty(nameof(ThunderChangeEvent.Level)) is
+            {
+                CanRead: true,
+                CanWrite: false,
+                PropertyType: var thunderLevelType,
+            }
+            && thunderLevelType == typeof(Level)
+            && typeof(ThunderChangeEvent).GetProperty(nameof(ThunderChangeEvent.ToThunderState))
+                is { CanRead: true, CanWrite: false, PropertyType: var thunderStateType }
+            && thunderStateType == typeof(bool)
+            && typeof(ThunderChangeEvent).GetProperty(nameof(ThunderChangeEvent.IsCancelled)) is
+            {
+                CanRead: true,
+                CanWrite: false,
+            }
+            && typeof(ThunderChangeEvent).GetMethod(
+                nameof(ThunderChangeEvent.Cancel),
+                Type.EmptyTypes
+            ) is not null
+    );
+    thunder.Dispose();
+    Check("thunder change event dispose clears the handle", thunder.Handle == 0);
+    Check(
+        "thunder change event rejects a disposed scope",
+        Throws<InvalidOperationException>(() =>
+            ThunderChangeEvent.From(InteropThunderChangeEvent.Borrow(0x18A), disposedScope)
+        )
+    );
+
+    Check(
+        "server command event rejects null interop",
+        Throws<ArgumentNullException>(() => ServerCommandEvent.From(null!, worldServerScope))
+    );
+    var serverCommand = ServerCommandEvent.From(
+        InteropServerCommandEvent.Borrow(0x18B),
+        worldServerScope
+    );
+    Check(
+        "server command event exposes sender, writable command and cancel",
+        serverCommand.Handle == 0x18B
+            && typeof(ServerCommandEvent).GetProperty(nameof(ServerCommandEvent.Sender)) is
+            {
+                CanRead: true,
+                CanWrite: false,
+                PropertyType: var senderType,
+            }
+            && senderType == typeof(CommandSender)
+            && typeof(ServerCommandEvent).GetProperty(nameof(ServerCommandEvent.Command)) is
+            {
+                CanRead: true,
+                CanWrite: true,
+                PropertyType: var commandType,
+            }
+            && commandType == typeof(string)
+            && typeof(ServerCommandEvent).GetProperty(nameof(ServerCommandEvent.IsCancelled)) is
+            {
+                CanRead: true,
+                CanWrite: false,
+            }
+            && typeof(ServerCommandEvent).GetMethod(
+                nameof(ServerCommandEvent.Cancel),
+                Type.EmptyTypes
+            ) is not null
+    );
+    serverCommand.Dispose();
+    Check("server command event dispose clears the handle", serverCommand.Handle == 0);
+    Check(
+        "server command event rejects a disposed scope",
+        Throws<InvalidOperationException>(() =>
+            ServerCommandEvent.From(InteropServerCommandEvent.Borrow(0x18C), disposedScope)
+        )
+    );
+
+    Check(
+        "event exposes the chunk, weather, server load and server command casts",
+        typeof(Event).GetMethod(nameof(Event.AsChunkLoad), Type.EmptyTypes) is not null
+            && typeof(Event).GetMethod(nameof(Event.AsChunkUnload), Type.EmptyTypes)
+                is not null
+            && typeof(Event).GetMethod(nameof(Event.AsWeatherChange), Type.EmptyTypes)
+                is not null
+            && typeof(Event).GetMethod(nameof(Event.AsThunderChange), Type.EmptyTypes)
+                is not null
+            && typeof(Event).GetMethod(nameof(Event.AsServerLoad), Type.EmptyTypes) is not null
+            && typeof(Event).GetMethod(nameof(Event.AsServerCommand), Type.EmptyTypes)
+                is not null
     );
 }
 
