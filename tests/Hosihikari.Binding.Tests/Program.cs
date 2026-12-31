@@ -11,11 +11,15 @@ using InteropActorSpawnEvent = Hosihikari.Binding.Endstone.Interop.endstone.Acto
 using InteropActorRemoveEvent = Hosihikari.Binding.Endstone.Interop.endstone.ActorRemoveEvent;
 using InteropBlock = Hosihikari.Binding.Endstone.Interop.endstone.Block;
 using InteropBlockBreakEvent = Hosihikari.Binding.Endstone.Interop.endstone.BlockBreakEvent;
+using InteropBlockCookEvent = Hosihikari.Binding.Endstone.Interop.endstone.BlockCookEvent;
 using InteropBlockExplodeEvent = Hosihikari.Binding.Endstone.Interop.endstone.BlockExplodeEvent;
 using InteropBlockData = Hosihikari.Binding.Endstone.Interop.endstone.BlockData;
 using InteropBlockEvent = Hosihikari.Binding.Endstone.Interop.endstone.BlockEvent;
+using InteropBlockPistonExtendEvent = Hosihikari.Binding.Endstone.Interop.endstone.BlockPistonExtendEvent;
+using InteropBlockPistonRetractEvent = Hosihikari.Binding.Endstone.Interop.endstone.BlockPistonRetractEvent;
 using InteropBlockPlaceEvent = Hosihikari.Binding.Endstone.Interop.endstone.BlockPlaceEvent;
 using InteropBlockState = Hosihikari.Binding.Endstone.Interop.endstone.BlockState;
+using InteropLeavesDecayEvent = Hosihikari.Binding.Endstone.Interop.endstone.LeavesDecayEvent;
 using InteropDamageSource = Hosihikari.Binding.Endstone.Interop.endstone.DamageSource;
 using InteropMob = Hosihikari.Binding.Endstone.Interop.endstone.Mob;
 using InteropPlayer = Hosihikari.Binding.Endstone.Interop.endstone.Player;
@@ -697,6 +701,242 @@ using (var explosionScope = new BindingScope())
         typeof(Event).GetMethod(nameof(Event.AsActorSpawn), Type.EmptyTypes) is not null
             && typeof(Event).GetMethod(nameof(Event.AsActorExplode), Type.EmptyTypes) is not null
             && typeof(Event).GetMethod(nameof(Event.AsBlockExplode), Type.EmptyTypes) is not null
+    );
+}
+
+// Endstone block cook, piston and leaves-decay event wrappers: borrowed views and disposal.
+using (var blockEventScope = new BindingScope())
+{
+    var disposedScope = new BindingScope();
+    disposedScope.Dispose();
+    Check(
+        "block cook event rejects null interop",
+        Throws<ArgumentNullException>(() => BlockCookEvent.From(null!, blockEventScope))
+    );
+    var cook = BlockCookEvent.From(InteropBlockCookEvent.Borrow(0x170), blockEventScope);
+    Check(
+        "block cook event is borrowed only",
+        !typeof(BlockCookEvent).GetInterfaces().Contains(typeof(IDisposable))
+    );
+    Check("block cook event bridges the handle", cook.Handle == 0x170);
+    Check(
+        "block cook event exposes block, borrowed items and cancel",
+        typeof(BlockCookEvent).GetProperty(nameof(BlockCookEvent.Block)) is
+        {
+            CanRead: true,
+            CanWrite: false,
+            PropertyType: var cookBlockType,
+        }
+            && cookBlockType == typeof(Block)
+            && typeof(BlockCookEvent).GetProperty(nameof(BlockCookEvent.Source)) is
+            {
+                CanRead: true,
+                CanWrite: false,
+                PropertyType: var cookSourceType,
+            }
+            && cookSourceType == typeof(ItemStack)
+            && typeof(BlockCookEvent).GetProperty(nameof(BlockCookEvent.Result)) is
+            {
+                CanRead: true,
+                CanWrite: false,
+                PropertyType: var cookResultType,
+            }
+            && cookResultType == typeof(ItemStack)
+            && typeof(BlockCookEvent).GetProperty(nameof(BlockCookEvent.IsCancelled)) is
+            {
+                CanRead: true,
+                CanWrite: false,
+            }
+            && typeof(BlockCookEvent).GetMethod(
+                nameof(BlockCookEvent.Cancel),
+                Type.EmptyTypes
+            ) is not null
+    );
+    cook.Dispose();
+    Check("block cook event dispose clears the handle", cook.Handle == 0);
+    Check(
+        "block cook event Interop throws after dispose",
+        Throws<ObjectDisposedException>(() =>
+        {
+            _ = cook.Interop;
+        })
+    );
+    Check(
+        "block cook event rejects a disposed scope",
+        Throws<InvalidOperationException>(() =>
+            BlockCookEvent.From(InteropBlockCookEvent.Borrow(0x171), disposedScope)
+        )
+    );
+
+    Check(
+        "block piston extend event rejects null interop",
+        Throws<ArgumentNullException>(() =>
+            BlockPistonExtendEvent.From(null!, blockEventScope)
+        )
+    );
+    var pistonExtend = BlockPistonExtendEvent.From(
+        InteropBlockPistonExtendEvent.Borrow(0x172),
+        blockEventScope
+    );
+    Check(
+        "block piston extend event is borrowed only",
+        !typeof(BlockPistonExtendEvent).GetInterfaces().Contains(typeof(IDisposable))
+    );
+    Check("block piston extend event bridges the handle", pistonExtend.Handle == 0x172);
+    Check(
+        "block piston extend event exposes block, raw direction and cancel",
+        typeof(BlockPistonExtendEvent).GetProperty(nameof(BlockPistonExtendEvent.Block)) is
+        {
+            CanRead: true,
+            CanWrite: false,
+            PropertyType: var pistonExtendBlockType,
+        }
+            && pistonExtendBlockType == typeof(Block)
+            && typeof(BlockPistonExtendEvent).GetProperty(
+                nameof(BlockPistonExtendEvent.Direction)
+            )
+                is { CanRead: true, CanWrite: false, PropertyType: var directionType }
+            && directionType == typeof(int)
+            && typeof(BlockPistonExtendEvent).GetProperty(
+                nameof(BlockPistonExtendEvent.IsCancelled)
+            )
+                is { CanRead: true, CanWrite: false }
+            && typeof(BlockPistonExtendEvent).GetMethod(
+                nameof(BlockPistonExtendEvent.Cancel),
+                Type.EmptyTypes
+            ) is not null
+    );
+    pistonExtend.Dispose();
+    Check("block piston extend event dispose clears the handle", pistonExtend.Handle == 0);
+    Check(
+        "block piston extend event Interop throws after dispose",
+        Throws<ObjectDisposedException>(() =>
+        {
+            _ = pistonExtend.Interop;
+        })
+    );
+    Check(
+        "block piston extend event rejects a disposed scope",
+        Throws<InvalidOperationException>(() =>
+            BlockPistonExtendEvent.From(
+                InteropBlockPistonExtendEvent.Borrow(0x173),
+                disposedScope
+            )
+        )
+    );
+
+    Check(
+        "block piston retract event rejects null interop",
+        Throws<ArgumentNullException>(() =>
+            BlockPistonRetractEvent.From(null!, blockEventScope)
+        )
+    );
+    var pistonRetract = BlockPistonRetractEvent.From(
+        InteropBlockPistonRetractEvent.Borrow(0x174),
+        blockEventScope
+    );
+    Check(
+        "block piston retract event is borrowed only",
+        !typeof(BlockPistonRetractEvent).GetInterfaces().Contains(typeof(IDisposable))
+    );
+    Check("block piston retract event bridges the handle", pistonRetract.Handle == 0x174);
+    Check(
+        "block piston retract event exposes block, raw direction and cancel",
+        typeof(BlockPistonRetractEvent).GetProperty(nameof(BlockPistonRetractEvent.Block)) is
+        {
+            CanRead: true,
+            CanWrite: false,
+            PropertyType: var pistonRetractBlockType,
+        }
+            && pistonRetractBlockType == typeof(Block)
+            && typeof(BlockPistonRetractEvent).GetProperty(
+                nameof(BlockPistonRetractEvent.Direction)
+            )
+                is { CanRead: true, CanWrite: false, PropertyType: var retractDirectionType }
+            && retractDirectionType == typeof(int)
+            && typeof(BlockPistonRetractEvent).GetProperty(
+                nameof(BlockPistonRetractEvent.IsCancelled)
+            )
+                is { CanRead: true, CanWrite: false }
+            && typeof(BlockPistonRetractEvent).GetMethod(
+                nameof(BlockPistonRetractEvent.Cancel),
+                Type.EmptyTypes
+            ) is not null
+    );
+    pistonRetract.Dispose();
+    Check("block piston retract event dispose clears the handle", pistonRetract.Handle == 0);
+    Check(
+        "block piston retract event Interop throws after dispose",
+        Throws<ObjectDisposedException>(() =>
+        {
+            _ = pistonRetract.Interop;
+        })
+    );
+    Check(
+        "block piston retract event rejects a disposed scope",
+        Throws<InvalidOperationException>(() =>
+            BlockPistonRetractEvent.From(
+                InteropBlockPistonRetractEvent.Borrow(0x175),
+                disposedScope
+            )
+        )
+    );
+
+    Check(
+        "leaves decay event rejects null interop",
+        Throws<ArgumentNullException>(() => LeavesDecayEvent.From(null!, blockEventScope))
+    );
+    var leavesDecay = LeavesDecayEvent.From(
+        InteropLeavesDecayEvent.Borrow(0x176),
+        blockEventScope
+    );
+    Check(
+        "leaves decay event is borrowed only",
+        !typeof(LeavesDecayEvent).GetInterfaces().Contains(typeof(IDisposable))
+    );
+    Check("leaves decay event bridges the handle", leavesDecay.Handle == 0x176);
+    Check(
+        "leaves decay event exposes block and cancel",
+        typeof(LeavesDecayEvent).GetProperty(nameof(LeavesDecayEvent.Block)) is
+        {
+            CanRead: true,
+            CanWrite: false,
+            PropertyType: var leavesBlockType,
+        }
+            && leavesBlockType == typeof(Block)
+            && typeof(LeavesDecayEvent).GetProperty(nameof(LeavesDecayEvent.IsCancelled)) is
+            {
+                CanRead: true,
+                CanWrite: false,
+            }
+            && typeof(LeavesDecayEvent).GetMethod(
+                nameof(LeavesDecayEvent.Cancel),
+                Type.EmptyTypes
+            ) is not null
+    );
+    leavesDecay.Dispose();
+    Check("leaves decay event dispose clears the handle", leavesDecay.Handle == 0);
+    Check(
+        "leaves decay event Interop throws after dispose",
+        Throws<ObjectDisposedException>(() =>
+        {
+            _ = leavesDecay.Interop;
+        })
+    );
+    Check(
+        "leaves decay event rejects a disposed scope",
+        Throws<InvalidOperationException>(() =>
+            LeavesDecayEvent.From(InteropLeavesDecayEvent.Borrow(0x177), disposedScope)
+        )
+    );
+    Check(
+        "event exposes the cook, piston and leaves-decay casts",
+        typeof(Event).GetMethod(nameof(Event.AsBlockCook), Type.EmptyTypes) is not null
+            && typeof(Event).GetMethod(nameof(Event.AsBlockPistonExtend), Type.EmptyTypes)
+                is not null
+            && typeof(Event).GetMethod(nameof(Event.AsBlockPistonRetract), Type.EmptyTypes)
+                is not null
+            && typeof(Event).GetMethod(nameof(Event.AsLeavesDecay), Type.EmptyTypes) is not null
     );
 }
 

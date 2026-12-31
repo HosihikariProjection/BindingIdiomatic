@@ -145,6 +145,28 @@ public sealed class Event : IInteropBridge<InteropEvent>
             ? BlockExplodeEvent.From(value, _scope)
             : null;
 
+    /// <summary>The event as a block-cook event, or <see langword="null"/> for another type.</summary>
+    public BlockCookEvent? AsBlockCook() =>
+        Interop.TryAsBlockCookEvent() is { } value ? BlockCookEvent.From(value, _scope) : null;
+
+    /// <summary>The event as a block-piston-extend event, or <see langword="null"/> for another type.</summary>
+    public BlockPistonExtendEvent? AsBlockPistonExtend() =>
+        Interop.TryAsBlockPistonExtendEvent() is { } value
+            ? BlockPistonExtendEvent.From(value, _scope)
+            : null;
+
+    /// <summary>The event as a block-piston-retract event, or <see langword="null"/> for another type.</summary>
+    public BlockPistonRetractEvent? AsBlockPistonRetract() =>
+        Interop.TryAsBlockPistonRetractEvent() is { } value
+            ? BlockPistonRetractEvent.From(value, _scope)
+            : null;
+
+    /// <summary>The event as a leaves-decay event, or <see langword="null"/> for another type.</summary>
+    public LeavesDecayEvent? AsLeavesDecay() =>
+        Interop.TryAsLeavesDecayEvent() is { } value
+            ? LeavesDecayEvent.From(value, _scope)
+            : null;
+
     /// <summary>The event as an actor-knockback event, or <see langword="null"/> for another type.</summary>
     public ActorKnockbackEvent? AsActorKnockback() =>
         Interop.TryAsActorKnockbackEvent() is { } value
