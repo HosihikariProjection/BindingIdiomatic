@@ -145,6 +145,18 @@ public sealed class Event : IInteropBridge<InteropEvent>
             ? BlockExplodeEvent.From(value, _scope)
             : null;
 
+    /// <summary>The event as an actor-knockback event, or <see langword="null"/> for another type.</summary>
+    public ActorKnockbackEvent? AsActorKnockback() =>
+        Interop.TryAsActorKnockbackEvent() is { } value
+            ? ActorKnockbackEvent.From(value, _scope)
+            : null;
+
+    /// <summary>The event as an actor-teleport event, or <see langword="null"/> for another type.</summary>
+    public ActorTeleportEvent? AsActorTeleport() =>
+        Interop.TryAsActorTeleportEvent() is { } value
+            ? ActorTeleportEvent.From(value, _scope)
+            : null;
+
     /// <summary>The event as an actor-remove event, or <see langword="null"/> for another type.</summary>
     public ActorRemoveEvent? AsActorRemove() =>
         Interop.TryAsActorRemoveEvent() is { } value ? ActorRemoveEvent.From(value, _scope) : null;
