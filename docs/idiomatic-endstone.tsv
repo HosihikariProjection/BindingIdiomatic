@@ -49,3 +49,5 @@ Hosihikari.Binding.Endstone.endstone.PlayerItemHeldEvent	属性; 方法	借用�
 Hosihikari.Binding.Endstone.endstone.PlayerItemConsumeEvent	属性; 方法	借用版、仅回调期间有效；getPlayer 经 AsPlayerEvent 折成 Player；getItem 折成借用 ItemStack 属性；getHand 折成 PlayerHand 的 Hand；Cancel/IsCancelled 经 ICancellable
 Hosihikari.Binding.Endstone.endstone.PacketReceiveEvent	属性; 方法	借用版、仅回调期间有效；getPlayer 折成可空 Player（登录完成前为 null）；getPacketId/getPayload 折成 PacketId/Payload 只读属性（payload 不含包头）；Cancel/IsCancelled 经 ICancellable
 Hosihikari.Binding.Endstone.endstone.PacketSendEvent	属性; 方法	借用版、仅回调期间有效；getPlayer 折成可空 Player（登录完成前为 null）；getPacketId/getPayload 折成 PacketId/Payload 只读属性（payload 不含包头）；Cancel/IsCancelled 经 ICancellable
+Hosihikari.Binding.Endstone.endstone.ActorKnockbackEvent	属性; 方法	借用版、仅回调期间有效；Actor 经 AsActorEvent<Mob>.getActor() 折成可空 Mob；getSource 折成可空借用 Actor；getKnockback 折成只读 Vector3 快照（释放原生 Vector）；Cancel/IsCancelled 经 ICancellable
+Hosihikari.Binding.Endstone.endstone.ActorTeleportEvent	属性; 方法	借用版、仅回调期间有效；Actor 经 AsActorEvent<Actor>.getActor() 折成可空 Actor；getFrom/getTo 折成可读写 FromLocation/ToLocation（PlayerLocation 快照，写回原地修改原生 Location）；Cancel/IsCancelled 经 ICancellable

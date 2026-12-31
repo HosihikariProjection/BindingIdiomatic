@@ -5,6 +5,8 @@ using InteropActor = Hosihikari.Binding.Endstone.Interop.endstone.Actor;
 using InteropActorDamageEvent = Hosihikari.Binding.Endstone.Interop.endstone.ActorDamageEvent;
 using InteropActorDeathEvent = Hosihikari.Binding.Endstone.Interop.endstone.ActorDeathEvent;
 using InteropActorExplodeEvent = Hosihikari.Binding.Endstone.Interop.endstone.ActorExplodeEvent;
+using InteropActorKnockbackEvent = Hosihikari.Binding.Endstone.Interop.endstone.ActorKnockbackEvent;
+using InteropActorTeleportEvent = Hosihikari.Binding.Endstone.Interop.endstone.ActorTeleportEvent;
 using InteropActorSpawnEvent = Hosihikari.Binding.Endstone.Interop.endstone.ActorSpawnEvent;
 using InteropActorRemoveEvent = Hosihikari.Binding.Endstone.Interop.endstone.ActorRemoveEvent;
 using InteropBlock = Hosihikari.Binding.Endstone.Interop.endstone.Block;
@@ -695,6 +697,131 @@ using (var explosionScope = new BindingScope())
         typeof(Event).GetMethod(nameof(Event.AsActorSpawn), Type.EmptyTypes) is not null
             && typeof(Event).GetMethod(nameof(Event.AsActorExplode), Type.EmptyTypes) is not null
             && typeof(Event).GetMethod(nameof(Event.AsBlockExplode), Type.EmptyTypes) is not null
+    );
+}
+
+// Endstone entity knockback/teleport event wrappers: borrowed views and disposal.
+using (var entityScope = new BindingScope())
+{
+    var disposedScope = new BindingScope();
+    disposedScope.Dispose();
+    Check(
+        "actor knockback event rejects null interop",
+        Throws<ArgumentNullException>(() => ActorKnockbackEvent.From(null!, entityScope))
+    );
+    var knockback = ActorKnockbackEvent.From(
+        InteropActorKnockbackEvent.Borrow(0x160),
+        entityScope
+    );
+    Check(
+        "actor knockback event is borrowed only",
+        !typeof(ActorKnockbackEvent).GetInterfaces().Contains(typeof(IDisposable))
+    );
+    Check("actor knockback event bridges the handle", knockback.Handle == 0x160);
+    Check(
+        "actor knockback event exposes actor, source, vector and cancel",
+        typeof(ActorKnockbackEvent).GetProperty(nameof(ActorKnockbackEvent.Actor)) is
+        {
+            CanRead: true,
+            CanWrite: false,
+            PropertyType: var knockbackActorType,
+        }
+            && knockbackActorType == typeof(Mob)
+            && typeof(ActorKnockbackEvent).GetProperty(nameof(ActorKnockbackEvent.Source)) is
+            {
+                CanRead: true,
+                CanWrite: false,
+                PropertyType: var knockbackSourceType,
+            }
+            && knockbackSourceType == typeof(Actor)
+            && typeof(ActorKnockbackEvent).GetProperty(nameof(ActorKnockbackEvent.Knockback))
+                is { CanRead: true, CanWrite: false, PropertyType: var knockbackVectorType }
+            && knockbackVectorType == typeof(System.Numerics.Vector3)
+            && typeof(ActorKnockbackEvent).GetProperty(nameof(ActorKnockbackEvent.IsCancelled))
+                is { CanRead: true, CanWrite: false }
+            && typeof(ActorKnockbackEvent).GetMethod(
+                nameof(ActorKnockbackEvent.Cancel),
+                Type.EmptyTypes
+            ) is not null
+    );
+    knockback.Dispose();
+    Check("actor knockback event dispose clears the handle", knockback.Handle == 0);
+    Check(
+        "actor knockback event Interop throws after dispose",
+        Throws<ObjectDisposedException>(() =>
+        {
+            _ = knockback.Interop;
+        })
+    );
+    Check(
+        "actor knockback event rejects a disposed scope",
+        Throws<InvalidOperationException>(() =>
+            ActorKnockbackEvent.From(InteropActorKnockbackEvent.Borrow(0x161), disposedScope)
+        )
+    );
+
+    Check(
+        "actor teleport event rejects null interop",
+        Throws<ArgumentNullException>(() => ActorTeleportEvent.From(null!, entityScope))
+    );
+    var actorTeleport = ActorTeleportEvent.From(
+        InteropActorTeleportEvent.Borrow(0x162),
+        entityScope
+    );
+    Check(
+        "actor teleport event is borrowed only",
+        !typeof(ActorTeleportEvent).GetInterfaces().Contains(typeof(IDisposable))
+    );
+    Check("actor teleport event bridges the handle", actorTeleport.Handle == 0x162);
+    Check(
+        "actor teleport event exposes actor, writable locations and cancel",
+        typeof(ActorTeleportEvent).GetProperty(nameof(ActorTeleportEvent.Actor)) is
+        {
+            CanRead: true,
+            CanWrite: false,
+            PropertyType: var actorTeleportActorType,
+        }
+            && actorTeleportActorType == typeof(Actor)
+            && typeof(ActorTeleportEvent).GetProperty(nameof(ActorTeleportEvent.FromLocation)) is
+            {
+                CanRead: true,
+                CanWrite: true,
+                PropertyType: var teleportFromType,
+            }
+            && teleportFromType == typeof(PlayerLocation)
+            && typeof(ActorTeleportEvent).GetProperty(nameof(ActorTeleportEvent.ToLocation)) is
+            {
+                CanRead: true,
+                CanWrite: true,
+                PropertyType: var teleportToType,
+            }
+            && teleportToType == typeof(PlayerLocation)
+            && typeof(ActorTeleportEvent).GetProperty(nameof(ActorTeleportEvent.IsCancelled))
+                is { CanRead: true, CanWrite: false }
+            && typeof(ActorTeleportEvent).GetMethod(
+                nameof(ActorTeleportEvent.Cancel),
+                Type.EmptyTypes
+            ) is not null
+    );
+    actorTeleport.Dispose();
+    Check("actor teleport event dispose clears the handle", actorTeleport.Handle == 0);
+    Check(
+        "actor teleport event Interop throws after dispose",
+        Throws<ObjectDisposedException>(() =>
+        {
+            _ = actorTeleport.Interop;
+        })
+    );
+    Check(
+        "actor teleport event rejects a disposed scope",
+        Throws<InvalidOperationException>(() =>
+            ActorTeleportEvent.From(InteropActorTeleportEvent.Borrow(0x163), disposedScope)
+        )
+    );
+    Check(
+        "event exposes the knockback and teleport casts",
+        typeof(Event).GetMethod(nameof(Event.AsActorKnockback), Type.EmptyTypes) is not null
+            && typeof(Event).GetMethod(nameof(Event.AsActorTeleport), Type.EmptyTypes) is not null
     );
 }
 
