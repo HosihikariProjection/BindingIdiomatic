@@ -209,6 +209,36 @@ public sealed class Event : IInteropBridge<InteropEvent>
     public PacketSendEvent? AsPacketSend() =>
         Interop.TryAsPacketSendEvent() is { } value ? PacketSendEvent.From(value, _scope) : null;
 
+    /// <summary>The event as a chunk-load event, or <see langword="null"/> for another type.</summary>
+    public ChunkLoadEvent? AsChunkLoad() =>
+        Interop.TryAsChunkLoadEvent() is { } value ? ChunkLoadEvent.From(value, _scope) : null;
+
+    /// <summary>The event as a chunk-unload event, or <see langword="null"/> for another type.</summary>
+    public ChunkUnloadEvent? AsChunkUnload() =>
+        Interop.TryAsChunkUnloadEvent() is { } value ? ChunkUnloadEvent.From(value, _scope) : null;
+
+    /// <summary>The event as a weather-change event, or <see langword="null"/> for another type.</summary>
+    public WeatherChangeEvent? AsWeatherChange() =>
+        Interop.TryAsWeatherChangeEvent() is { } value
+            ? WeatherChangeEvent.From(value, _scope)
+            : null;
+
+    /// <summary>The event as a thunder-change event, or <see langword="null"/> for another type.</summary>
+    public ThunderChangeEvent? AsThunderChange() =>
+        Interop.TryAsThunderChangeEvent() is { } value
+            ? ThunderChangeEvent.From(value, _scope)
+            : null;
+
+    /// <summary>The event as a server-load event, or <see langword="null"/> for another type.</summary>
+    public ServerLoadEvent? AsServerLoad() =>
+        Interop.TryAsServerLoadEvent() is { } value ? ServerLoadEvent.From(value, _scope) : null;
+
+    /// <summary>The event as a server-command event, or <see langword="null"/> for another type.</summary>
+    public ServerCommandEvent? AsServerCommand() =>
+        Interop.TryAsServerCommandEvent() is { } value
+            ? ServerCommandEvent.From(value, _scope)
+            : null;
+
     /// <summary>Invalidates this instance. The native event is untouched.</summary>
     public void Dispose() => _interop = null;
 }
