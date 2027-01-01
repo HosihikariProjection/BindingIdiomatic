@@ -239,6 +239,30 @@ public sealed class Event : IInteropBridge<InteropEvent>
             ? ServerCommandEvent.From(value, _scope)
             : null;
 
+    /// <summary>The event as a server-list-ping event, or <see langword="null"/> for another type.</summary>
+    public ServerListPingEvent? AsServerListPing() =>
+        Interop.TryAsServerListPingEvent() is { } value
+            ? ServerListPingEvent.From(value, _scope)
+            : null;
+
+    /// <summary>The event as a map-initialize event, or <see langword="null"/> for another type.</summary>
+    public MapInitializeEvent? AsMapInitialize() =>
+        Interop.TryAsMapInitializeEvent() is { } value
+            ? MapInitializeEvent.From(value, _scope)
+            : null;
+
+    /// <summary>The event as a plugin-enable event, or <see langword="null"/> for another type.</summary>
+    public PluginEnableEvent? AsPluginEnable() =>
+        Interop.TryAsPluginEnableEvent() is { } value
+            ? PluginEnableEvent.From(value, _scope)
+            : null;
+
+    /// <summary>The event as a plugin-disable event, or <see langword="null"/> for another type.</summary>
+    public PluginDisableEvent? AsPluginDisable() =>
+        Interop.TryAsPluginDisableEvent() is { } value
+            ? PluginDisableEvent.From(value, _scope)
+            : null;
+
     /// <summary>Invalidates this instance. The native event is untouched.</summary>
     public void Dispose() => _interop = null;
 }

@@ -143,7 +143,11 @@ public sealed class Player : IInteropBridge<InteropPlayer>
     public void SendForm(Binding.Endstone.Interop.Variant_e1e3d57e form) => Interop.sendForm(form);
 
     /// <summary>Sends a map to the player.</summary>
-    public void SendMap(MapView map) => Interop.sendMap(map);
+    public void SendMap(MapView map)
+    {
+        ArgumentNullException.ThrowIfNull(map);
+        Interop.sendMap(map.Interop);
+    }
 
     /// <summary>Sends a plain chat line to the player.</summary>
     /// <param name="message">The line.</param>
