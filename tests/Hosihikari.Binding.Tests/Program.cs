@@ -23,6 +23,8 @@ using InteropChunk = Hosihikari.Binding.Endstone.Interop.endstone.Chunk;
 using InteropChunkLoadEvent = Hosihikari.Binding.Endstone.Interop.endstone.ChunkLoadEvent;
 using InteropChunkUnloadEvent = Hosihikari.Binding.Endstone.Interop.endstone.ChunkUnloadEvent;
 using InteropLeavesDecayEvent = Hosihikari.Binding.Endstone.Interop.endstone.LeavesDecayEvent;
+using InteropMapInitializeEvent = Hosihikari.Binding.Endstone.Interop.endstone.MapInitializeEvent;
+using InteropMapView = Hosihikari.Binding.Endstone.Interop.endstone.MapView;
 using InteropDamageSource = Hosihikari.Binding.Endstone.Interop.endstone.DamageSource;
 using InteropMob = Hosihikari.Binding.Endstone.Interop.endstone.Mob;
 using InteropPlayer = Hosihikari.Binding.Endstone.Interop.endstone.Player;
@@ -43,7 +45,10 @@ using InteropPlayerPickupItemEvent = Hosihikari.Binding.Endstone.Interop.endston
 using InteropPacketSendEvent = Hosihikari.Binding.Endstone.Interop.endstone.PacketSendEvent;
 using InteropPacketReceiveEvent = Hosihikari.Binding.Endstone.Interop.endstone.PacketReceiveEvent;
 using InteropPlayerRespawnEvent = Hosihikari.Binding.Endstone.Interop.endstone.PlayerRespawnEvent;
+using InteropPluginDisableEvent = Hosihikari.Binding.Endstone.Interop.endstone.PluginDisableEvent;
+using InteropPluginEnableEvent = Hosihikari.Binding.Endstone.Interop.endstone.PluginEnableEvent;
 using InteropServerCommandEvent = Hosihikari.Binding.Endstone.Interop.endstone.ServerCommandEvent;
+using InteropServerListPingEvent = Hosihikari.Binding.Endstone.Interop.endstone.ServerListPingEvent;
 using InteropServerLoadEvent = Hosihikari.Binding.Endstone.Interop.endstone.ServerLoadEvent;
 using InteropThunderChangeEvent = Hosihikari.Binding.Endstone.Interop.endstone.ThunderChangeEvent;
 using InteropWeatherChangeEvent = Hosihikari.Binding.Endstone.Interop.endstone.WeatherChangeEvent;
@@ -1206,6 +1211,283 @@ using (var worldServerScope = new BindingScope())
             && typeof(Event).GetMethod(nameof(Event.AsServerLoad), Type.EmptyTypes) is not null
             && typeof(Event).GetMethod(nameof(Event.AsServerCommand), Type.EmptyTypes)
                 is not null
+    );
+}
+
+// Endstone server-list ping, map initialize and plugin lifecycle wrappers: borrowed views and disposal.
+using (var pingMapPluginScope = new BindingScope { Identities = new IdentityRegistry() })
+{
+    var disposedScope = new BindingScope();
+    disposedScope.Dispose();
+
+    Check("map view rejects null interop", Throws<ArgumentNullException>(() => MapView.From(null!)));
+    var mapView = MapView.From(InteropMapView.Borrow(0x18D));
+    Check(
+        "map view is borrowed only",
+        !typeof(MapView).GetInterfaces().Contains(typeof(IDisposable))
+    );
+    Check("map view bridges the handle", mapView.Handle == 0x18D);
+    Check(
+        "map view exposes map fields",
+        typeof(MapView).GetProperty(nameof(MapView.Id)) is
+        {
+            CanRead: true,
+            CanWrite: false,
+            PropertyType: var mapIdType,
+        }
+            && mapIdType == typeof(long)
+            && typeof(MapView).GetProperty(nameof(MapView.Scale)) is
+            {
+                CanRead: true,
+                CanWrite: false,
+                PropertyType: var mapScaleType,
+            }
+            && mapScaleType == typeof(int)
+            && typeof(MapView).GetProperty(nameof(MapView.CenterX)) is
+            {
+                CanRead: true,
+                CanWrite: false,
+                PropertyType: var mapCenterXType,
+            }
+            && mapCenterXType == typeof(int)
+            && typeof(MapView).GetProperty(nameof(MapView.CenterZ)) is
+            {
+                CanRead: true,
+                CanWrite: false,
+                PropertyType: var mapCenterZType,
+            }
+            && mapCenterZType == typeof(int)
+            && typeof(MapView).GetProperty(nameof(MapView.Dimension)) is
+            {
+                CanRead: true,
+                CanWrite: false,
+                PropertyType: var mapDimensionType,
+            }
+            && mapDimensionType.Name == "Dimension"
+            && typeof(MapView).GetProperty(nameof(MapView.IsLocked)) is
+            {
+                CanRead: true,
+                CanWrite: false,
+                PropertyType: var mapLockedType,
+            }
+            && mapLockedType == typeof(bool)
+            && typeof(MapView).GetProperty(nameof(MapView.IsUnlimitedTracking)) is
+            {
+                CanRead: true,
+                CanWrite: false,
+                PropertyType: var mapTrackingType,
+            }
+            && mapTrackingType == typeof(bool)
+            && typeof(MapView).GetProperty(nameof(MapView.IsVirtual)) is
+            {
+                CanRead: true,
+                CanWrite: false,
+                PropertyType: var mapVirtualType,
+            }
+            && mapVirtualType == typeof(bool)
+    );
+    mapView.Dispose();
+    Check("map view dispose clears the handle", mapView.Handle == 0);
+    Check(
+        "map view Interop throws after dispose",
+        Throws<ObjectDisposedException>(() =>
+        {
+            _ = mapView.Interop;
+        })
+    );
+
+    Check(
+        "map initialize event rejects null interop",
+        Throws<ArgumentNullException>(() => MapInitializeEvent.From(null!, pingMapPluginScope))
+    );
+    var mapInitialize = MapInitializeEvent.From(
+        InteropMapInitializeEvent.Borrow(0x18E),
+        pingMapPluginScope
+    );
+    Check(
+        "map initialize event exposes the borrowed map",
+        mapInitialize.Handle == 0x18E
+            && typeof(MapInitializeEvent).GetProperty(nameof(MapInitializeEvent.Map)) is
+            {
+                CanRead: true,
+                CanWrite: false,
+                PropertyType: var mapInitializeMapType,
+            }
+            && mapInitializeMapType == typeof(MapView)
+    );
+    mapInitialize.Dispose();
+    Check("map initialize event dispose clears the handle", mapInitialize.Handle == 0);
+    Check(
+        "map initialize event rejects a disposed scope",
+        Throws<InvalidOperationException>(() =>
+            MapInitializeEvent.From(InteropMapInitializeEvent.Borrow(0x18F), disposedScope)
+        )
+    );
+
+    Check(
+        "server list ping event rejects null interop",
+        Throws<ArgumentNullException>(() => ServerListPingEvent.From(null!, pingMapPluginScope))
+    );
+    var serverListPing = ServerListPingEvent.From(
+        InteropServerListPingEvent.Borrow(0x190),
+        pingMapPluginScope
+    );
+    Check("server list ping event bridges the handle", serverListPing.Handle == 0x190);
+    Check(
+        "server list ping event exposes writable fields",
+        typeof(ServerListPingEvent).GetProperty(nameof(ServerListPingEvent.Motd)) is
+        {
+            CanRead: true,
+            CanWrite: true,
+            PropertyType: var pingMotdType,
+        }
+            && pingMotdType == typeof(string)
+            && typeof(ServerListPingEvent).GetProperty(nameof(ServerListPingEvent.NumPlayers)) is
+            {
+                CanRead: true,
+                CanWrite: true,
+                PropertyType: var pingNumPlayersType,
+            }
+            && pingNumPlayersType == typeof(int)
+            && typeof(ServerListPingEvent).GetProperty(nameof(ServerListPingEvent.MaxPlayers)) is
+            {
+                CanRead: true,
+                CanWrite: true,
+                PropertyType: var pingMaxPlayersType,
+            }
+            && pingMaxPlayersType == typeof(int)
+            && typeof(ServerListPingEvent).GetProperty(nameof(ServerListPingEvent.LevelName)) is
+            {
+                CanRead: true,
+                CanWrite: true,
+                PropertyType: var pingLevelNameType,
+            }
+            && pingLevelNameType == typeof(string)
+            && typeof(ServerListPingEvent).GetProperty(
+                nameof(ServerListPingEvent.MinecraftVersionNetwork)
+            )
+                is { CanRead: true, CanWrite: true, PropertyType: var pingVersionType }
+            && pingVersionType == typeof(string)
+            && typeof(ServerListPingEvent).GetProperty(nameof(ServerListPingEvent.GameMode)) is
+            {
+                CanRead: true,
+                CanWrite: true,
+                PropertyType: var pingGameModeType,
+            }
+            && pingGameModeType == typeof(GameMode)
+    );
+    Check(
+        "server list ping event exposes read-only fields and cancel",
+        typeof(ServerListPingEvent).GetProperty(
+            nameof(ServerListPingEvent.NetworkProtocolVersion)
+        )
+            is { CanRead: true, CanWrite: false, PropertyType: var pingProtocolType }
+            && pingProtocolType == typeof(int)
+            && typeof(ServerListPingEvent).GetProperty(nameof(ServerListPingEvent.ServerGuid)) is
+            {
+                CanRead: true,
+                CanWrite: false,
+                PropertyType: var pingGuidType,
+            }
+            && pingGuidType == typeof(string)
+            && typeof(ServerListPingEvent).GetProperty(nameof(ServerListPingEvent.LocalPort)) is
+            {
+                CanRead: true,
+                CanWrite: false,
+                PropertyType: var pingPortType,
+            }
+            && pingPortType == typeof(int)
+            && typeof(ServerListPingEvent).GetProperty(nameof(ServerListPingEvent.LocalPortV6)) is
+            {
+                CanRead: true,
+                CanWrite: false,
+                PropertyType: var pingPortV6Type,
+            }
+            && pingPortV6Type == typeof(int)
+            && typeof(ServerListPingEvent).GetProperty(nameof(ServerListPingEvent.IsCancelled))
+                is { CanRead: true, CanWrite: false }
+            && typeof(ServerListPingEvent).GetMethod(
+                nameof(ServerListPingEvent.Cancel),
+                Type.EmptyTypes
+            ) is not null
+    );
+    serverListPing.Dispose();
+    Check("server list ping event dispose clears the handle", serverListPing.Handle == 0);
+    Check(
+        "server list ping event rejects a disposed scope",
+        Throws<InvalidOperationException>(() =>
+            ServerListPingEvent.From(InteropServerListPingEvent.Borrow(0x191), disposedScope)
+        )
+    );
+
+    Check(
+        "plugin enable event rejects null interop",
+        Throws<ArgumentNullException>(() => PluginEnableEvent.From(null!, pingMapPluginScope))
+    );
+    var pluginEnable = PluginEnableEvent.From(
+        InteropPluginEnableEvent.Borrow(0x192),
+        pingMapPluginScope
+    );
+    Check(
+        "plugin enable event exposes the borrowed plugin",
+        pluginEnable.Handle == 0x192
+            && typeof(PluginEnableEvent).GetProperty(nameof(PluginEnableEvent.Plugin)) is
+            {
+                CanRead: true,
+                CanWrite: false,
+                PropertyType: var enablePluginType,
+            }
+            && enablePluginType == typeof(Plugin)
+    );
+    pluginEnable.Dispose();
+    Check("plugin enable event dispose clears the handle", pluginEnable.Handle == 0);
+    Check(
+        "plugin enable event rejects a disposed scope",
+        Throws<InvalidOperationException>(() =>
+            PluginEnableEvent.From(InteropPluginEnableEvent.Borrow(0x193), disposedScope)
+        )
+    );
+
+    Check(
+        "plugin disable event rejects null interop",
+        Throws<ArgumentNullException>(() => PluginDisableEvent.From(null!, pingMapPluginScope))
+    );
+    var pluginDisable = PluginDisableEvent.From(
+        InteropPluginDisableEvent.Borrow(0x194),
+        pingMapPluginScope
+    );
+    Check(
+        "plugin disable event exposes the borrowed plugin",
+        pluginDisable.Handle == 0x194
+            && typeof(PluginDisableEvent).GetProperty(nameof(PluginDisableEvent.Plugin)) is
+            {
+                CanRead: true,
+                CanWrite: false,
+                PropertyType: var disablePluginType,
+            }
+            && disablePluginType == typeof(Plugin)
+    );
+    pluginDisable.Dispose();
+    Check("plugin disable event dispose clears the handle", pluginDisable.Handle == 0);
+    Check(
+        "plugin disable event rejects a disposed scope",
+        Throws<InvalidOperationException>(() =>
+            PluginDisableEvent.From(InteropPluginDisableEvent.Borrow(0x195), disposedScope)
+        )
+    );
+
+    Check(
+        "event exposes the server list ping, map initialize and plugin lifecycle casts",
+        typeof(Event).GetMethod(nameof(Event.AsServerListPing), Type.EmptyTypes) is not null
+            && typeof(Event).GetMethod(nameof(Event.AsMapInitialize), Type.EmptyTypes) is not null
+            && typeof(Event).GetMethod(nameof(Event.AsPluginEnable), Type.EmptyTypes) is not null
+            && typeof(Event).GetMethod(nameof(Event.AsPluginDisable), Type.EmptyTypes) is not null
+    );
+
+    var mapPlayer = Player.From(InteropPlayer.Borrow(0x196), pingMapPluginScope);
+    Check(
+        "player send map rejects a null map",
+        Throws<ArgumentNullException>(() => mapPlayer.SendMap(null!))
     );
 }
 
